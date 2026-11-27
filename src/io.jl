@@ -54,7 +54,7 @@ function load(dname::AbstractString;
     sortedsamples = samples[order]
     sorteddatetimes = datetimes[order]
     dt = sorteddatetimes .- sorteddatetimes[1]
-    runtime = Dates.value.(dt)
+    runtime = Dates.value.(dt) ./ 1000
     duration = runtime[end] + sortedsamples[end].dat[end,1]
     for i in eachindex(sortedsamples)
         samp = sortedsamples[i]

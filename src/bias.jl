@@ -55,7 +55,6 @@ function fit_bias(run::Vector{Sample},
         cruncher_groups[standard] = (y=y,crunchers=crunchers)
     end
 
-    @infiltrate
     init = [init_bias(cruncher_groups);zeros(m.nbias-1)]
     objective = (par) -> SS(par,mass_num,mass_den,bd,cruncher_groups)
     optimum = Optim.optimize(objective,init)
