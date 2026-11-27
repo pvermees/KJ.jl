@@ -153,11 +153,16 @@ function BCruncher(samp::Sample,
                    blank::AbstractDataFrame)
     dat = swinData(samp)
     t = dat.t
-
     Dm = dat[:,Dch]
     bm = dat[:,bch]
-    bDt = polyVal(blank[:,Dch],t)
-    bbt = polyVal(blank[:,bch],t)
+    if isPolyBlank(blank)
+        bDt = polyVal(blank[:,Dch],t)
+        bbt = polyVal(blank[:,bch],t)
+    else
+        selection = findfirst(==(samp.sname),blank[:,:sample])
+        bDt = fill(blank[selection,Dch],length(t))
+        bbt = fill(blank[selection,bch],length(t))
+    end
     Dmb = Dm - bDt
     bmb = bm - bbt
     b_vs_D = hcat(Dmb,bmb)

@@ -80,6 +80,10 @@ function detect_outliers!(run::Vector{Sample},
 end
 export detect_outliers!
 
+function reject_outliers(df::AbstractDataFrame)
+    return df[.!df.outlier,:]
+end
+
 function win2outliers!(samp::Sample,
                        df::AbstractDataFrame,
                        window::Symbol)

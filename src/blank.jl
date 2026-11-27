@@ -33,7 +33,7 @@ Fit polynomial blank models to blank window data.
 """
 function fitBlanks(run::Vector{Sample};
                    nblank::Int = 2)
-    if nblank < 0
+    if nblank < 1
         return fitPiecewiseBlanks(run)
     else
         return fitPolyBlanks(run, nblank)
@@ -76,7 +76,7 @@ function plot(blk::AbstractDataFrame,
               plot_options...)
     ns = length(run)
     t, y, yf, yl, yu = zeros(ns), zeros(ns), zeros(ns), zeros(ns), zeros(ns)
-    polyBlank = isPolyBlank(blk)
+    polyBlank =  isPolyBlank(blk)
     for i in eachindex(run)
         df = bwinData(run[i])
         sig = getSignals(df)

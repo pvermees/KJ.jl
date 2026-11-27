@@ -207,8 +207,7 @@ Extract data from the blank window of a sample.
 function bwinData(samp::Sample)
     windows = samp.bwin
     selection, x, y = windows2selection(windows)
-    selected_dat =  samp.dat[selection,:]
-    return selected_dat
+    return reject_outliers(samp.dat[selection,:])
 end
 export bwinData
 
@@ -231,7 +230,7 @@ function swinData(samp::Sample;
                   add_xy::Bool=false)
     windows = samp.swin
     selection, x, y = windows2selection(windows;add_xy=add_xy)
-    selected_dat =  samp.dat[selection,:]
+    selected_dat =  reject_outliers(samp.dat[selection,:])
     selected_dat.T = (selected_dat[:,1] .- samp.t0)./60 # in minutes
     if !(isnothing(x) || isnothing(y))
         selected_dat.x = x
