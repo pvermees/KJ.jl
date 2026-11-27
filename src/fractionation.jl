@@ -170,7 +170,7 @@ function FCruncher(samp::Sample,
     Delement = channel2element(method.D.ion)
     if haskey(fit.bias,Delement)
         mf = bias_correction(fit.bias[Delement],
-                             method.d.ion,method.D.ion,t)
+                             method.d.proxy,method.D.proxy,t)
     else
         mf = ones(length(t))
     end

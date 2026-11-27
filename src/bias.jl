@@ -55,7 +55,8 @@ function fit_bias(run::Vector{Sample},
         cruncher_groups[standard] = (y=y,crunchers=crunchers)
     end
 
-    init = [init_bias(cruncher_groups);zeros(m.ndrift-1)]
+    @infiltrate
+    init = [init_bias(cruncher_groups);zeros(m.nbias-1)]
     objective = (par) -> SS(par,mass_num,mass_den,bd,cruncher_groups)
     optimum = Optim.optimize(objective,init)
     fit = Optim.minimizer(optimum)
@@ -152,7 +153,7 @@ function BCruncher(samp::Sample,
                    bch::AbstractString,
                    blank::AbstractDataFrame)
     dat = swinData(samp)
-    t = dat.T
+    t = dat.t
 
     Dm = dat[:,Dch]
     bm = dat[:,bch]

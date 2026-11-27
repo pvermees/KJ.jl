@@ -178,7 +178,7 @@ end
 function TUIstoichiometry!(ctrl::AbstractDict,
                            response::AbstractString)
     channel = ctrl["cache"]
-    concentration = parse(Float64,response)
+    concentration = parse(Float64,response) * 1e4
     ctrl["method"].internal = (channel,concentration)
     ctrl["priority"]["method"] = false
     return "xxxx"
