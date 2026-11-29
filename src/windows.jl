@@ -5,7 +5,7 @@ function autoBwin(samp::Sample;
     t = samp.dat[:,1]
     t0 = samp.t0
     if isnothing(len)
-        len = t0 - t[1] - absolute_buffer
+        len = max(0.0, t0 - t[1] - absolute_buffer)
     end
     return autoBwin(t,t0;
                     absolute_buffer=absolute_buffer,

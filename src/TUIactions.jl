@@ -121,8 +121,10 @@ function TUIloadICPLAdata!(ctrl::AbstractDict)
     ctrl["priority"]["load"] = false
     ctrl["head2name"] = true
     ctrl["multifile"] = false
-    if ctrl["template"]
+    if !isnothing(ctrl["method"])
         TUIsetGroups!(ctrl)
+    end
+    if ctrl["template"]
         return "xx"
     else
         return "xxxx"
@@ -1147,17 +1149,13 @@ end
 
 function TUIrefresh!(ctrl::AbstractDict)
     if isnothing(ctrl["run"]) || ctrl["ICPpath"] == "" return nothing end
-    nold = length(ctrl["run"])
     if ctrl["multifile"]
         TUIloadICPdir!(ctrl,ctrl["ICPpath"])
     else
         TUIloadICPfile!(ctrl,ctrl["ICPpath"])
         TUIloadLAfile!(ctrl,ctrl["LApath"])
     end
-    nnew = length(ctrl["run"])
-    if nnew > nold
-        TUIsetGroups!(ctrl)
-    end
+    return nothing
 end
 
 function TUIclear!(ctrl::AbstractDict)

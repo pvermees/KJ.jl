@@ -52,7 +52,11 @@ function fit_bias(run::Vector{Sample},
             samp = run[selection[i]]
             crunchers[i] = BCruncher(samp,c,blank)
         end
-        cruncher_groups[standard] = (y=y,crunchers=crunchers)
+        if haskey(cruncher_groups, standard)
+            append!(cruncher_groups[standard].crunchers, crunchers)
+        else
+            cruncher_groups[standard] = (y=y, crunchers=crunchers)
+        end
     end
 
     init = [init_bias(cruncher_groups);zeros(m.nbias-1)]

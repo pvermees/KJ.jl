@@ -100,13 +100,23 @@ function check_for_duplicate_snames!(run::Vector{Sample})
     snames = getSnames(run)
     if length(snames) != length(unique(snames))
         @warn "Duplicate sample names found. Appending index to duplicates."
-        name_counts = Dict{String, Int}()
+        taken = Set{String}(snames)   # every name in use, original or new
+        seen = Set{String}()
+        counts = Dict{String,Int}()
         for samp in run
-            if haskey(name_counts, samp.sname)
-                name_counts[samp.sname] += 1
-                samp.sname *= "_$(name_counts[samp.sname])"
+            name = String(samp.sname)
+            if name in seen
+                k = Base.get(counts, name, 1)   # KJ defines its own get()
+                candidate = name
+                while candidate in taken
+                    k += 1
+                    candidate = name * "_$k"
+                end
+                counts[name] = k
+                samp.sname = candidate
+                push!(taken, candidate)
             else
-                name_counts[samp.sname] = 1
+                push!(seen, name)
             end
         end
     end
