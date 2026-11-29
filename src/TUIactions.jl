@@ -417,7 +417,7 @@ function TUIchooseStandard!(ctrl::AbstractDict,
 end
 
 function TUIgetRefmatName(method::Gmethod,i::Int)
-    return _KJ["refmat"][method.name].names[i]
+    return TUIgetStandards(method).names[i]
 end
 
 function TUIgetRefmatName(method::Cmethod,i::Int)
@@ -1219,8 +1219,8 @@ function CSVhelper(samp::Sample,
     out = DataFrame(method.P.ion => a.P, 
                     method.D.ion => a.D, 
                     method.d.ion => a.d)
-    if "x" in names(a) out.x = x end
-    if "y" in names(a) out.y = y end
+    if "x" in names(a) out.x = a.x end
+    if "y" in names(a) out.y = a.y end
     return out
 end
 function CSVhelper(samp::Sample,

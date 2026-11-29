@@ -161,11 +161,11 @@ function FCruncher(samp::Sample,
     bmb = bm - bbt
 
     Ip = interference_correction(dat,method.P.interferences;
-                                 bias=fit.bias,blank=fit.blank)
+                                 bias=fit.bias,blk=blk)
     ID = interference_correction(dat,method.D.interferences;
-                                 bias=fit.bias,blank=fit.blank)
+                                 bias=fit.bias,blk=blk)
     Ib = interference_correction(dat,method.d.interferences,
-                                 bias=fit.bias,blank=fit.blank)
+                                 bias=fit.bias,blk=blk)
 
     Delement = channel2element(method.D.ion)
     if haskey(fit.bias,Delement)

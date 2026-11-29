@@ -657,10 +657,12 @@ function interference_test()
     method = methodtest(option="Lu-Hf")
     myrun = load("data/Lu-Hf";format="Agilent")
     setGroup!(myrun,method)
+    blank = fitBlanks(myrun)
     dat = swinData(myrun[1])
+    blk = predict(myrun[1],blank;t=dat.t)
     IP = interference_correction(dat,"Lu176",
                                  method.D.interferences["Lu176"];
-                                 blank = fitBlanks(myrun))
+                                 blk=blk)
     p = Plots.plot(dat[:,1],IP,legend=false;
                    xlabel="time (s)", 
                    ylabel="interference (P, cps)")
