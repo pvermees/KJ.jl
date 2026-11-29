@@ -16,14 +16,14 @@ function autoBwin(t::AbstractVector,
                   t0::AbstractFloat;
                   absolute_buffer::AbstractFloat=2.0,
                   relative_buffer::AbstractFloat=0.1,
-                  len::AbstractFloat=t0-t[1]-absolute_buffer)
+                  len::AbstractFloat=max(0.0,t0-t[1]-absolute_buffer))
     duration = t0 - t[1]
     if duration > absolute_buffer
         t2 = t0 - absolute_buffer
     else
-        t2 = t0 - duration*(1 - relative_buffer)
+        t2 = t0 - duration*relative_buffer
     end
-    t1 = max(0.0, t2 - len)
+    t1 = max(t[1], t2 - len)
     i1 = findall(t .>= t1)[1]
     i2 = findall(t .< t2)[end]
     return [(i1,i2)]
@@ -44,8 +44,8 @@ function autoSwin(t::AbstractVector,
         t1 = t0 + absolute_buffer
         t2 = t[end] - absolute_buffer
     else
-        t1 = t0 + duration*(1 - relative_buffer)
-        t2 = t[end] - duration*(1 - relative_buffer)
+        t1 = t0 + duration*relative_buffer
+        t2 = t[end] - duration*relative_buffer
     end
     i1 = findall(t .> t1)[1]
     i2 = findall(t .< t2)[end]

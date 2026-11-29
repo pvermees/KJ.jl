@@ -78,8 +78,8 @@ function TUIloadICPdir!(ctrl::AbstractDict,
     ctrl["priority"]["load"] = false
     ctrl["multifile"] = true
     ctrl["ICPpath"] = response
-    TUIsetGroups!(ctrl)
     if ctrl["template"]
+        TUIsetGroups!(ctrl)
         return "x"
     else
         return "xxx"
@@ -120,7 +120,7 @@ function TUIloadICPLAdata!(ctrl::AbstractDict)
     ctrl["head2name"] = true
     ctrl["multifile"] = false
     if ctrl["template"]
-        ctrl["priority"]["fractionation"] = false
+        TUIsetGroups!(ctrl)
         return "xx"
     else
         return "xxxx"
@@ -550,13 +550,14 @@ function TUIaddGlassByNumber!(ctrl::AbstractDict,
                               response::AbstractString)
     selection = parse.(Int,split(response,","))
     glass = get_glass_from_cache(ctrl["cache"])
+    ctrl["method"].groups[glass] = glass
     setGroup!(ctrl["run"],selection,glass)
     push_glass_to_cache!(ctrl["cache"],glass;ctrl=ctrl)
     if ctrl["method"] isa Cmethod
         ctrl["priority"]["fractionation"] = false
         return "xxx"
     else
-        return "xxxx"
+        return "xxxxxx"
     end
 end
 
@@ -1155,7 +1156,7 @@ function TUIrefresh!(ctrl::AbstractDict)
     end
     nnew = length(ctrl["run"])
     if nnew > nold
-        setGroup!(ctrl["run"][nold+1:nn],ctrl["refmats"])
+        setGroup!(ctrl["run"][nold+1:nnew],ctrl["refmats"])
     end
 end
 
@@ -1218,8 +1219,8 @@ function CSVhelper(samp::Sample,
     out = DataFrame(method.P.ion => a.P, 
                     method.D.ion => a.D, 
                     method.d.ion => a.d)
-    if !isnothing(a.x) out.x = x end
-    if !isnothing(a.y) out.y = y end
+    if "x" in names(a) out.x = x end
+    if "y" in names(a) out.y = y end
     return out
 end
 function CSVhelper(samp::Sample,
