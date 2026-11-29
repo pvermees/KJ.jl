@@ -36,11 +36,9 @@ function fit_bias(run::Vector{Sample},
                   m::Gmethod,
                   c::Calibration,
                   blank::AbstractDataFrame)
-
     mass_num = get_proxy_isotope(c.num.ion)
     mass_den = get_proxy_isotope(c.den.ion)
     bd = calibration2bd(m,c)
-
     cruncher_groups = Dict()
     for group in c.standards
         standard = m.groups[group]
@@ -53,12 +51,11 @@ function fit_bias(run::Vector{Sample},
             crunchers[i] = BCruncher(samp,c,blank)
         end
         if haskey(cruncher_groups, standard)
-            append!(cruncher_groups[standard].crunchers, crunchers)
+            append!(cruncher_groups[standard].crunchers,crunchers)
         else
-            cruncher_groups[standard] = (y=y, crunchers=crunchers)
+            cruncher_groups[standard] = (y=y,crunchers=crunchers)
         end
     end
-
     init = [init_bias(cruncher_groups);zeros(m.nbias-1)]
     objective = (par) -> SS(par,mass_num,mass_den,bd,cruncher_groups)
     optimum = Optim.optimize(objective,init)
@@ -114,16 +111,21 @@ function get_bias_truth(m::Gmethod,
     y = iratio(c.num.ion,c.den.ion)
     if isnothing(y)
         a = getAnchor(m.name,standard)
+        if isnothing(a.y)
+            @warn "KJ currently does not accommodate isochronous standards for the bias correction."
+            return 1.0
+        end
         if m.D.proxy == c.den.ion
-            y = a.y
+            return a.y
         elseif m.D.proxy == c.num.ion
-            y = 1/a.y
+            return 1/a.y
         else
             @warn "The calibration isotope is not part of the method."
-            y = 1.0
+            return 1.0
         end
+    else
+        return y
     end
-    return y
 end
 
 function bias_correction(bias::Bias,

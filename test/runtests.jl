@@ -682,7 +682,7 @@ function biastest(option="all";nblank=2)
                      channels=[method.D.channel;method.d.channel],
                      den=method.D.channel)
         if option == "Lu-Hf"
-            p = p1 
+            p = p1
         end
     end
     if option in ("all","Re-Os")

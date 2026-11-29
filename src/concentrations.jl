@@ -29,7 +29,8 @@ function concentrations(samp::Sample,
     Cs = internal[2]
     Xs = X[:,internal[1]]
     out = (X .* Cs) ./ (Xs .* fit.par)
-    nms = "ppm[" .* collect(string.(values(method.elements))) .* "] from " .* names(sig)
+    els = [string(method.elements[Symbol(ch)]) for ch in names(sig)]
+    nms = "ppm[" .* els .* "] from " .* names(sig)
     if "x" in names(dat) && "y" in names(dat)
         out.x = dat.x
         out.y = dat.y

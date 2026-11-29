@@ -114,7 +114,7 @@ function predict(samp::Sample,
         dat = swinData(samp)
         bt = predict(samp,fit.blank;t=dat.t)
         S = getSignals(dat)[:,internal] .- bt[:,internal]
-        C = getConcentrations(method,standard)
+        C = getConcentrations(method,standard)[:,names(fit.par)]
         Cs = C[1,internal]
         return @. S * fit.par * C / Cs + bt
     else

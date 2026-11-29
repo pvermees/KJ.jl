@@ -108,7 +108,7 @@ function fractionation!(fit::Cfit,
             bt = predict(samp,fit.blank;t=dat.t)
             X = getSignals(dat) .- bt
             S = X[:,internal]
-            C = getConcentrations(method,standard)
+            C = getConcentrations(method,standard)[:,names(X)]
             Cs = C[1,internal]
             num[1,:] = Vector(num[1,:]) + sum.(eachcol(Cs.*X.*S))
             den[1,:] = Vector(den[1,:]) + sum.(eachcol(C.*(S.^2)))
