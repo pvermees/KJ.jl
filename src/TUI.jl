@@ -1024,9 +1024,9 @@ function init_KJtree()
             "Add new isotopic reference materials to KJ " * 
             "by specifying the path to a .csv file that is " * 
             "formatted as follows:\n\n" * 
-            "method,name,t,st,y0,sy0\n" * 
-            "Lu-Hf,Hogsbo,1029,1.7,3.55,0.05\n" * 
-            "Lu-Hf,BP,1745,5.0,3.55,0.05\n\n" * 
+            "method,name,mineral,t,st,y0,sy0,reference\n" *
+            "Lu-Hf,Hogsbo,garnet,1029.7,0.7,3.55,0.05,Romer and Smeds (1996)\n" *
+            "Lu-Hf,BP,garnet,1745,7,3.55,0.05,Lane (2011)\n" *
             "where 't' is the age of the sample, 'y0' is the " * 
             "y-intercept of the inverse isochron, and 'st' and 'sy0' " * 
             "are their standard errors, which are not used for the " * 

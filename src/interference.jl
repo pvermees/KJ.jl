@@ -10,7 +10,7 @@ Apply interference corrections to measured data.
 - `interferences`: Dictionary of interferences to correct for, or a single ion/channel and interference
 - `bias`: Dictionary of bias corrections; required for mono-interference
     corrections and must contain the proxy-channel entry
-- `blank`: Blank-fit DataFrame containing the relevant channel columns
+- `blk`: Blank-fit DataFrame matching the number of rows in `dat`, containing the relevant channel columns
 
 # Returns
 - Vector of interference contributions; the dictionary overload returns their sum
@@ -18,11 +18,11 @@ Apply interference corrections to measured data.
 function interference_correction(dat::AbstractDataFrame,
                                  interferences::AbstractDict;
                                  bias::AbstractDict=Dict(),
-                                 blank::AbstractDataFrame=DataFrame())
+                                 blk::AbstractDataFrame=DataFrame())
     out = zeros(size(dat,1))
     for (key,interference) in interferences
         out .+= interference_correction(dat,key,interference;
-                                        bias=bias,blank=blank)
+                                        bias=bias,blk=blk)
     end
     return out
 end
@@ -30,23 +30,23 @@ function interference_correction(dat::AbstractDataFrame,
                                  ion::AbstractString,
                                  interference::Interference;
                                  bias::AbstractDict=Dict(),
-                                 blank::AbstractDataFrame=DataFrame())
+                                 blk::AbstractDataFrame=DataFrame())
     ch = interference.channel
     meas = dat[:,ch]
-    blk = polyVal(blank[:,ch],dat.t)
+    bkg = blk[:,ch]
     y = iratio(ion,interference.proxy)
     mf = bias4interference(dat,ion,interference,bias)
-    return @. (meas - blk) * y * mf
+    return @. (meas - bkg) * y * mf
 end
 function interference_correction(dat::AbstractDataFrame,
                                  proxy_channel::AbstractString,
                                  interference::MonoInterference;
                                  bias::AbstractDict=Dict(),
-                                 blank::AbstractDataFrame=DataFrame())
+                                 blk::AbstractDataFrame=DataFrame())
     meas = dat[:,proxy_channel]
-    blk = polyVal(blank[:,proxy_channel],dat.t)
+    bkg = blk[:,proxy_channel]
     mf = polyFac(bias[proxy_channel].par,dat.t)
-    return @. (meas - blk) * mf
+    return @. (meas - bkg) * mf
 end
 export interference_correction
 

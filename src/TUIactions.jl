@@ -78,7 +78,9 @@ function TUIloadICPdir!(ctrl::AbstractDict,
     ctrl["priority"]["load"] = false
     ctrl["multifile"] = true
     ctrl["ICPpath"] = response
-    TUIsetGroups!(ctrl)
+    if !isnothing(ctrl["method"])
+         TUIsetGroups!(ctrl)
+    end
     if ctrl["template"]
         return "x"
     else
@@ -119,8 +121,10 @@ function TUIloadICPLAdata!(ctrl::AbstractDict)
     ctrl["priority"]["load"] = false
     ctrl["head2name"] = true
     ctrl["multifile"] = false
+    if !isnothing(ctrl["method"])
+        TUIsetGroups!(ctrl)
+    end
     if ctrl["template"]
-        ctrl["priority"]["fractionation"] = false
         return "xx"
     else
         return "xxxx"
@@ -178,7 +182,7 @@ end
 function TUIstoichiometry!(ctrl::AbstractDict,
                            response::AbstractString)
     channel = ctrl["cache"]
-    concentration = parse(Float64,response)
+    concentration = parse(Float64,response) * 1e4
     ctrl["method"].internal = (channel,concentration)
     ctrl["priority"]["method"] = false
     return "xxxx"
@@ -417,7 +421,7 @@ function TUIchooseStandard!(ctrl::AbstractDict,
 end
 
 function TUIgetRefmatName(method::Gmethod,i::Int)
-    return _KJ["refmat"][method.name].names[i]
+    return TUIgetStandards(method).names[i]
 end
 
 function TUIgetRefmatName(method::Cmethod,i::Int)
@@ -550,13 +554,14 @@ function TUIaddGlassByNumber!(ctrl::AbstractDict,
                               response::AbstractString)
     selection = parse.(Int,split(response,","))
     glass = get_glass_from_cache(ctrl["cache"])
+    ctrl["method"].groups[glass] = glass
     setGroup!(ctrl["run"],selection,glass)
     push_glass_to_cache!(ctrl["cache"],glass;ctrl=ctrl)
     if ctrl["method"] isa Cmethod
         ctrl["priority"]["fractionation"] = false
         return "xxx"
     else
-        return "xxxx"
+        return "xxxxxx"
     end
 end
 
@@ -1143,20 +1148,14 @@ function TUIhead2name!(ctrl::AbstractDict,
 end
 
 function TUIrefresh!(ctrl::AbstractDict)
-    nold = length(ctrl["run"])
-    if ctrl["ICPpath"] == ""
-        return nothing
-    end
+    if isnothing(ctrl["run"]) || ctrl["ICPpath"] == "" return nothing end
     if ctrl["multifile"]
         TUIloadICPdir!(ctrl,ctrl["ICPpath"])
     else
         TUIloadICPfile!(ctrl,ctrl["ICPpath"])
         TUIloadLAfile!(ctrl,ctrl["LApath"])
     end
-    nnew = length(ctrl["run"])
-    if nnew > nold
-        setGroup!(ctrl["run"][nold+1:nn],ctrl["refmats"])
-    end
+    return nothing
 end
 
 function TUIclear!(ctrl::AbstractDict)
@@ -1218,8 +1217,8 @@ function CSVhelper(samp::Sample,
     out = DataFrame(method.P.ion => a.P, 
                     method.D.ion => a.D, 
                     method.d.ion => a.d)
-    if !isnothing(a.x) out.x = x end
-    if !isnothing(a.y) out.y = y end
+    if "x" in names(a) out.x = a.x end
+    if "y" in names(a) out.y = a.y end
     return out
 end
 function CSVhelper(samp::Sample,
@@ -1280,7 +1279,7 @@ end
 function TUIchooseClims!(ctrl::AbstractDict,
                          response::AbstractString)
     if response == "r"
-        ctrl["clims"] = nothing
+        ctrl["clims"] = ()
     else
         parts = split(response,',')
         if length(parts)>1 && all(isdigit,parts[1]) && all(isdigit,parts[2])

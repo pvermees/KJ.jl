@@ -5,7 +5,7 @@ function autoBwin(samp::Sample;
     t = samp.dat[:,1]
     t0 = samp.t0
     if isnothing(len)
-        len = t0 - t[1] - absolute_buffer
+        len = max(0.0, t0 - t[1] - absolute_buffer)
     end
     return autoBwin(t,t0;
                     absolute_buffer=absolute_buffer,
@@ -16,14 +16,14 @@ function autoBwin(t::AbstractVector,
                   t0::AbstractFloat;
                   absolute_buffer::AbstractFloat=2.0,
                   relative_buffer::AbstractFloat=0.1,
-                  len::AbstractFloat=t0-t[1]-absolute_buffer)
+                  len::AbstractFloat=max(0.0,t0-t[1]-absolute_buffer))
     duration = t0 - t[1]
     if duration > absolute_buffer
         t2 = t0 - absolute_buffer
     else
-        t2 = t0 - duration*(1 - relative_buffer)
+        t2 = t0 - duration*relative_buffer
     end
-    t1 = max(0.0, t2 - len)
+    t1 = max(t[1], t2 - len)
     i1 = findall(t .>= t1)[1]
     i2 = findall(t .< t2)[end]
     return [(i1,i2)]
@@ -44,8 +44,8 @@ function autoSwin(t::AbstractVector,
         t1 = t0 + absolute_buffer
         t2 = t[end] - absolute_buffer
     else
-        t1 = t0 + duration*(1 - relative_buffer)
-        t2 = t[end] - duration*(1 - relative_buffer)
+        t1 = t0 + duration*relative_buffer
+        t2 = t[end] - duration*relative_buffer
     end
     i1 = findall(t .> t1)[1]
     i2 = findall(t .< t2)[end]
@@ -207,8 +207,7 @@ Extract data from the blank window of a sample.
 function bwinData(samp::Sample)
     windows = samp.bwin
     selection, x, y = windows2selection(windows)
-    selected_dat =  samp.dat[selection,:]
-    return selected_dat
+    return reject_outliers(samp.dat[selection,:])
 end
 export bwinData
 
@@ -231,11 +230,13 @@ function swinData(samp::Sample;
                   add_xy::Bool=false)
     windows = samp.swin
     selection, x, y = windows2selection(windows;add_xy=add_xy)
-    selected_dat =  samp.dat[selection,:]
+    dat = samp.dat[selection,:]
+    keep = .!dat.outlier
+    selected_dat = dat[keep,:]
     selected_dat.T = (selected_dat[:,1] .- samp.t0)./60 # in minutes
     if !(isnothing(x) || isnothing(y))
-        selected_dat.x = x
-        selected_dat.y = y
+        selected_dat.x = x[keep]
+        selected_dat.y = y[keep]
     end
     return selected_dat
 end

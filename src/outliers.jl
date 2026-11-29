@@ -35,11 +35,12 @@ function detect_outliers(mat::Matrix;
     i = moving_median_indices(n;b=b)
     pred = moving_median(mat,i)
     d = pred .- mat
-    mcd = fast_mcd(d, num_starts=100)
-    Sigma = mcd.scatter_raw
-    M = d * inv(Sigma) * transpose(d)
-    maha = sqrt.(diag(M))
-    return detect_outliers(vec(maha))
+    sd = vec(Statistics.std(d, dims=1))
+    z = d ./ transpose(sd) # scaling enhances stability but doesn't affect Mahalanobis distance
+    mcd = fast_mcd(z, num_starts=100)
+    C = cholesky(Symmetric(mcd.scatter_raw))
+    maha = sqrt.(mahalanobis_sq(z, mcd.location, C))
+    return detect_outliers(maha)
 end
 export detect_outliers
 
@@ -79,6 +80,10 @@ function detect_outliers!(run::Vector{Sample},
     detect_outliers!(run;channels=ch,include_samples=include_samples)
 end
 export detect_outliers!
+
+function reject_outliers(df::AbstractDataFrame)
+    return df[.!df.outlier,:]
+end
 
 function win2outliers!(samp::Sample,
                        df::AbstractDataFrame,

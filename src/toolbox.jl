@@ -102,7 +102,7 @@ function group2selection(run::Vector{Sample},
         selection = 1:length(run)
     else
         groups = getGroups(run)
-        selection = findall(contains(group),groups)
+        selection = findall(==(group), groups)
     end
     return selection
 end
@@ -188,7 +188,7 @@ export time2window
 """
 prefix2subset(run::Vector{Sample}, prefix::AbstractString)
 
-Select samples whose names contain `prefix` as a substring; this does not
+Select samples whose names contains `prefix` as a substring; this does not
 require the match to occur at the beginning of a name.
 """
 function prefix2subset(run::Vector{Sample},

@@ -50,11 +50,12 @@ function load(dname::AbstractString;
             end
         end
     end
+
     order = sortperm(datetimes)
     sortedsamples = samples[order]
     sorteddatetimes = datetimes[order]
     dt = sorteddatetimes .- sorteddatetimes[1]
-    runtime = Dates.value.(dt)
+    runtime = Dates.value.(dt) ./ 1000
     duration = runtime[end] + sortedsamples[end].dat[end,1]
     for i in eachindex(sortedsamples)
         samp = sortedsamples[i]
@@ -62,12 +63,14 @@ function load(dname::AbstractString;
         samp.dat.t = (samp.dat[:,1] .+ runtime[i])./duration
     end
     if nblocks > 1
-        return blocks(sortedsamples,nblocks;
-                      absolute_buffer=absolute_buffer,
-                      relative_buffer=relative_buffer)
+        run = blocks(sortedsamples,nblocks;
+                     absolute_buffer=absolute_buffer,
+                     relative_buffer=relative_buffer)
     else
-        return sortedsamples
+        run = sortedsamples
     end
+    check_for_duplicate_snames!(run)
+    return run
 end
 
 function load(dfile::AbstractString,
@@ -87,9 +90,37 @@ function load(dfile::AbstractString,
     catch e
         println("Failed to read "*tfile)
     end
-    return parser_main(dat,timestamps)
+    run = parser_main(dat,timestamps)
+    check_for_duplicate_snames!(run)
+    return run
 end
 export load
+
+function check_for_duplicate_snames!(run::Vector{Sample})
+    snames = getSnames(run)
+    if length(snames) != length(unique(snames))
+        @warn "Duplicate sample names found. Appending index to duplicates."
+        taken = Set{String}(snames)   # every name in use, original or new
+        seen = Set{String}()
+        counts = Dict{String,Int}()
+        for samp in run
+            name = String(samp.sname)
+            if name in seen
+                k = Base.get(counts, name, 1)   # KJ defines its own get()
+                candidate = name
+                while candidate in taken
+                    k += 1
+                    candidate = name * "_$k"
+                end
+                counts[name] = k
+                samp.sname = candidate
+                push!(taken, candidate)
+            else
+                push!(seen, name)
+            end
+        end
+    end
+end
 
 function patch_time!(timestamps::AbstractDataFrame)
     if count(':',timestamps.Timestamp[1]) == 1
@@ -119,8 +150,7 @@ end
 function readDat(fname::AbstractString,
                  format::AbstractString="Agilent",
                  head2name::Bool=true,
-                 normalizenames::Bool=false,
-                 )
+                 normalizenames::Bool=false)
     if contains(lowercase.(format), "agile")
         sname, datetime, header, skipto, footerskip =
             readAgilent(fname,head2name)

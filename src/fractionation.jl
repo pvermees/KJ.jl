@@ -30,7 +30,11 @@ function fractionation!(fit::Gfit,
         for i in eachindex(selection)
             crunchers[i] = FCruncher(run[selection[i]],method,fit)
         end
-        cruncher_groups[standard] = (anchor=anchor,crunchers=crunchers)
+        if haskey(cruncher_groups, standard)
+            append!(cruncher_groups[standard].crunchers, crunchers)
+        else
+            cruncher_groups[standard] = (anchor=anchor, crunchers=crunchers)
+        end
     end
 
     # initialise the parameters
@@ -104,7 +108,7 @@ function fractionation!(fit::Cfit,
             bt = predict(samp,fit.blank;t=dat.t)
             X = getSignals(dat) .- bt
             S = X[:,internal]
-            C = getConcentrations(method,standard)
+            C = getConcentrations(method,standard)[:,names(X)]
             Cs = C[1,internal]
             num[1,:] = Vector(num[1,:]) + sum.(eachcol(Cs.*X.*S))
             den[1,:] = Vector(den[1,:]) + sum.(eachcol(C.*(S.^2)))
@@ -161,16 +165,16 @@ function FCruncher(samp::Sample,
     bmb = bm - bbt
 
     Ip = interference_correction(dat,method.P.interferences;
-                                 bias=fit.bias,blank=fit.blank)
+                                 bias=fit.bias,blk=blk)
     ID = interference_correction(dat,method.D.interferences;
-                                 bias=fit.bias,blank=fit.blank)
+                                 bias=fit.bias,blk=blk)
     Ib = interference_correction(dat,method.d.interferences,
-                                 bias=fit.bias,blank=fit.blank)
+                                 bias=fit.bias,blk=blk)
 
     Delement = channel2element(method.D.ion)
     if haskey(fit.bias,Delement)
         mf = bias_correction(fit.bias[Delement],
-                             method.d.ion,method.D.ion,t)
+                             method.d.proxy,method.D.proxy,t)
     else
         mf = ones(length(t))
     end

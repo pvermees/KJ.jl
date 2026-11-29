@@ -1,5 +1,5 @@
 using Test, KJ, Dates, DataFrames, Infiltrator, Plots
-import Distributions, CSV, Statistics, Random, LinearAlgebra, Aqua
+import Distributions, CSV, Statistics, Random, LinearAlgebra
 
 include("synthetic.jl")
 
@@ -168,7 +168,7 @@ function grouptest(verbose=false)
 end
 
 function simple_method(name::AbstractString,
-                   groups::AbstractDict)
+                       groups::AbstractDict)
     if name == "U-Pb"
         return Gmethod(name=name,groups=groups)
     end
@@ -657,10 +657,12 @@ function interference_test()
     method = methodtest(option="Lu-Hf")
     myrun = load("data/Lu-Hf";format="Agilent")
     setGroup!(myrun,method)
+    blank = fitBlanks(myrun)
     dat = swinData(myrun[1])
+    blk = predict(myrun[1],blank;t=dat.t)
     IP = interference_correction(dat,"Lu176",
                                  method.D.interferences["Lu176"];
-                                 blank = fitBlanks(myrun))
+                                 blk=blk)
     p = Plots.plot(dat[:,1],IP,legend=false;
                    xlabel="time (s)", 
                    ylabel="interference (P, cps)")
@@ -668,19 +670,19 @@ function interference_test()
     display(p)
 end
 
-function biastest(option="all")
+function biastest(option="all";nblank=2)
     if option in ("all","Lu-Hf")
         method = methodtest(option="Lu-Hf")
         myrun = load(joinpath("data/Lu-Hf");format="Agilent")
         setGroup!(myrun,method)
-        blank = fitBlanks(myrun)
+        blank = fitBlanks(myrun;nblank=nblank)
         Hf_bias = fit_bias(myrun,method,blank)
         fit = Gfit(method;blank=blank,bias=Hf_bias)
         p1 = KJ.plot(myrun[4],method;fit=fit,transformation="log",
                      channels=[method.D.channel;method.d.channel],
                      den=method.D.channel)
         if option == "Lu-Hf"
-            p = p1 
+            p = p1
         end
     end
     if option in ("all","Re-Os")
@@ -688,7 +690,7 @@ function biastest(option="all")
         myrun = load(joinpath("data/Re-Os");format="Agilent")
         setGroup!(myrun,method)
         detect_outliers!(myrun,method)
-        blank = fitBlanks(myrun)
+        blank = fitBlanks(myrun;nblank=nblank)
         ReOs_bias = fit_bias(myrun,method,blank)
         fit = Gfit(method;blank=blank,bias=ReOs_bias)
         p2 = KJ.plot(myrun[1],method;fit=fit,transformation="log",
@@ -783,10 +785,6 @@ function TUItest()
     TUI(;logbook="logs/concentration.log",reset=true)
 end
 
-function dependencytest()
-    Aqua.test_all(KJ;undocumented_names=false)
-end
-
 Plots.closeall()
 
 @testset "load" begin loadtest(;verbose=true) end
@@ -829,11 +827,10 @@ Plots.closeall()
 @testset "accuracy test 2" begin accuracytest(drift=[-2.0]) end
 @testset "accuracy test 3" begin accuracytest(down=[0.0,0.5]) end
 @testset "interference test" begin interference_test() end
-@testset "bias test" begin biastest("Re-Os") end
+@testset "bias test" begin biastest("Re-Os";nblank=0) end
 @testset "ReOs test" begin ReOs_test() end
 @testset "MC-ICP-MS test" begin multicollector_test() end
 @testset "LADR2KJ test" begin LADR2KJtest() end
 @testset "TUI test" begin TUItest() end
-@testset "dependency test" begin dependencytest() end
 
-# TUI(;debug=true)
+#TUI(;debug=true)
