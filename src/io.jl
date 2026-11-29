@@ -50,6 +50,7 @@ function load(dname::AbstractString;
             end
         end
     end
+
     order = sortperm(datetimes)
     sortedsamples = samples[order]
     sorteddatetimes = datetimes[order]
@@ -62,12 +63,14 @@ function load(dname::AbstractString;
         samp.dat.t = (samp.dat[:,1] .+ runtime[i])./duration
     end
     if nblocks > 1
-        return blocks(sortedsamples,nblocks;
-                      absolute_buffer=absolute_buffer,
-                      relative_buffer=relative_buffer)
+        run = blocks(sortedsamples,nblocks;
+                     absolute_buffer=absolute_buffer,
+                     relative_buffer=relative_buffer)
     else
-        return sortedsamples
+        run = sortedsamples
     end
+    check_for_duplicate_snames!(run)
+    return run
 end
 
 function load(dfile::AbstractString,
@@ -87,9 +90,27 @@ function load(dfile::AbstractString,
     catch e
         println("Failed to read "*tfile)
     end
-    return parser_main(dat,timestamps)
+    run = parser_main(dat,timestamps)
+    check_for_duplicate_snames!(run)
+    return run
 end
 export load
+
+function check_for_duplicate_snames!(run::Vector{Sample})
+    snames = getSnames(run)
+    if length(snames) != length(unique(snames))
+        @warn "Duplicate sample names found. Appending index to duplicates."
+        name_counts = Dict{String, Int}()
+        for samp in run
+            if haskey(name_counts, samp.sname)
+                name_counts[samp.sname] += 1
+                samp.sname *= "_$(name_counts[samp.sname])"
+            else
+                name_counts[samp.sname] = 1
+            end
+        end
+    end
+end
 
 function patch_time!(timestamps::AbstractDataFrame)
     if count(':',timestamps.Timestamp[1]) == 1
@@ -119,8 +140,7 @@ end
 function readDat(fname::AbstractString,
                  format::AbstractString="Agilent",
                  head2name::Bool=true,
-                 normalizenames::Bool=false,
-                 )
+                 normalizenames::Bool=false)
     if contains(lowercase.(format), "agile")
         sname, datetime, header, skipto, footerskip =
             readAgilent(fname,head2name)

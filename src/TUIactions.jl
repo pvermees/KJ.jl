@@ -78,8 +78,10 @@ function TUIloadICPdir!(ctrl::AbstractDict,
     ctrl["priority"]["load"] = false
     ctrl["multifile"] = true
     ctrl["ICPpath"] = response
+    if !isnothing(ctrl["method"])
+         TUIsetGroups!(ctrl)
+    end
     if ctrl["template"]
-        TUIsetGroups!(ctrl)
         return "x"
     else
         return "xxx"
@@ -1144,10 +1146,8 @@ function TUIhead2name!(ctrl::AbstractDict,
 end
 
 function TUIrefresh!(ctrl::AbstractDict)
+    if isnothing(ctrl["run"]) || ctrl["ICPpath"] == "" return nothing end
     nold = length(ctrl["run"])
-    if ctrl["ICPpath"] == ""
-        return nothing
-    end
     if ctrl["multifile"]
         TUIloadICPdir!(ctrl,ctrl["ICPpath"])
     else
@@ -1156,7 +1156,7 @@ function TUIrefresh!(ctrl::AbstractDict)
     end
     nnew = length(ctrl["run"])
     if nnew > nold
-        setGroup!(ctrl["run"][nold+1:nnew],ctrl["refmats"])
+        TUIsetGroups!(ctrl)
     end
 end
 
@@ -1281,7 +1281,7 @@ end
 function TUIchooseClims!(ctrl::AbstractDict,
                          response::AbstractString)
     if response == "r"
-        ctrl["clims"] = nothing
+        ctrl["clims"] = ()
     else
         parts = split(response,',')
         if length(parts)>1 && all(isdigit,parts[1]) && all(isdigit,parts[2])

@@ -147,7 +147,7 @@ function setGroup!(run::Vector{Sample},
     snames = getSnames(run)
     for prefix in sort(prefixes, by = length, rev = false)
         setGroup!(run,
-                  findall(s -> startswith(s,prefix), snames),
+                  findall(s -> contains(s,prefix), snames),
                   prefix)
     end
 end

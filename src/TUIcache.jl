@@ -94,7 +94,7 @@ function push_standard_to_cache!(cache::BiasCache,
                                  ctrl::AbstractDict)
     standard = cache.standard
     setGroup!(ctrl["run"],selection,standard)
-    push!(cache.bias.standards,response)
+    push!(cache.bias.standards,standard)
     ctrl["method"].groups[standard] = standard
     return TUIaddBias2method!(ctrl)
 end

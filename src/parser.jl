@@ -155,9 +155,7 @@ function parser_lag_search_range(timestamps::AbstractDataFrame,
                                  totsig::AbstractVector,
                                  ICPtime::AbstractVector)
     sweep = parser_sweep(ICPtime)
-    onoff = parser_on_off_indices(timestamps)
-    LAduration = time_difference(timestamps[1,1],
-                                 timestamps[end,1])
+    LAduration = time_difference(timestamps[1,1],timestamps[end,1])
     ICPduration = parser_ICPduration(ICPtime)
     if LAduration > ICPduration
         @warn The laser session is longer than the ICP-MS session!

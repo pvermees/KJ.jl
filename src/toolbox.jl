@@ -188,22 +188,22 @@ export time2window
 """
 prefix2subset(run::Vector{Sample}, prefix::AbstractString)
 
-Select samples whose names starts with `prefix` as a substring; this does not
+Select samples whose names contains `prefix` as a substring; this does not
 require the match to occur at the beginning of a name.
 """
 function prefix2subset(run::Vector{Sample},
                        prefix::AbstractString)
-    selection = findall(startswith(prefix),getSnames(run))
+    selection = findall(contains(prefix),getSnames(run))
     return run[selection]
 end
 """
 prefix2subset(ratios::AbstractDataFrame, prefix::AbstractString)
 
-Select rows whose first-column sample name starts with `prefix` as a substring.
+Select rows whose first-column sample name contains `prefix` as a substring.
 """
 function prefix2subset(ratios::AbstractDataFrame,
                        prefix::AbstractString)
-    return ratios[findall(startswith(prefix),ratios[:,1]),:]
+    return ratios[findall(contains(prefix),ratios[:,1]),:]
 end
 export prefix2subset
 

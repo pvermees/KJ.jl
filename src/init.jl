@@ -100,9 +100,9 @@ function init_referenceMaterials(;isochrons::AbstractString=joinpath(@__DIR__,".
                                   points::AbstractString=joinpath(@__DIR__,"../settings/standards/point.csv"),
                                   bias::AbstractString=joinpath(@__DIR__,"../settings/standards/bias.csv"))
     out = Dict()
-    for (fname,fun) in Dict(isochrons => IsochronRefmat,
-                            points => PointRefmat,
-                            bias => BiasRefmat)
+    for (fname,fun) in [(isochrons,IsochronRefmat),
+                        (points,PointRefmat),
+                        (bias,BiasRefmat)]
         for row in eachrow(CSV.read(fname, DataFrame))
             method = row["method"]
             if !(method in keys(out))

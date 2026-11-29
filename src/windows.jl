@@ -230,11 +230,13 @@ function swinData(samp::Sample;
                   add_xy::Bool=false)
     windows = samp.swin
     selection, x, y = windows2selection(windows;add_xy=add_xy)
-    selected_dat =  reject_outliers(samp.dat[selection,:])
+    dat = samp.dat[selection,:]
+    keep = .!dat.outlier
+    selected_dat = dat[keep,:]
     selected_dat.T = (selected_dat[:,1] .- samp.t0)./60 # in minutes
     if !(isnothing(x) || isnothing(y))
-        selected_dat.x = x
-        selected_dat.y = y
+        selected_dat.x = x[keep]
+        selected_dat.y = y[keep]
     end
     return selected_dat
 end

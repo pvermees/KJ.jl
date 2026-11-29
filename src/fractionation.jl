@@ -30,7 +30,11 @@ function fractionation!(fit::Gfit,
         for i in eachindex(selection)
             crunchers[i] = FCruncher(run[selection[i]],method,fit)
         end
-        cruncher_groups[standard] = (anchor=anchor,crunchers=crunchers)
+        if haskey(cruncher_groups, standard)
+            append!(cruncher_groups[standard].crunchers, crunchers)
+        else
+            cruncher_groups[standard] = (anchor=anchor, crunchers=crunchers)
+        end
     end
 
     # initialise the parameters
