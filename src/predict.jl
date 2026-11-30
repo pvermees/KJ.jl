@@ -35,10 +35,31 @@ function predict(samp::Sample,
         end
         return out
     end
-    calibration = method.bias
+    out = predict(samp,method,method.bias,fit;
+                  generic_names=generic_names)
+    if !isnothing(out)
+        return out
+    end
+    interferences = merge(method.P.interferences,
+                          method.D.interferences,
+                          method.d.interferences)
+    for (key,interference) in interferences
+        pred = predict(samp,method,key,interference,fit;
+                       generic_names=generic_names)
+        if !isnothing(pred)
+            return pred
+        end
+    end
+end
+
+function predict(samp::Sample,
+                 method::Gmethod,
+                 calibration::Calibration,
+                 fit::Gfit;
+                 generic_names::Bool=true)
     if samp.group in calibration.standards
         cruncher = BCruncher(samp,calibration,fit.blank)
-        element = channel2element(method.D.ion)
+        element = channel2element(calibration.num.ion)
         mf = bias_correction(fit.bias[element],
                              calibration.num.ion,
                              calibration.den.ion,
@@ -52,41 +73,21 @@ function predict(samp::Sample,
         end
         return out
     end
-    interferences = merge(method.P.interferences,
-                          method.D.interferences,
-                          method.d.interferences)
-    for (key,interference) in interferences
-        pred = predict(samp,key,interference,fit;
-                       generic_names=generic_names)
-        if !isnothing(pred)
-            return pred
-        end
-    end
+    return nothing
 end
 
 function predict(samp::Sample,
+                 method::Gmethod,
                  ion::AbstractString,
                  interference::Interference,
                  fit::Gfit;
                  generic_names::Bool=true)
-    calibration = interference.bias
-    if samp.group in calibration.standards
-        cruncher = BCruncher(samp,calibration,fit.blank)
-        element = channel2element(calibration.num.ion)
-        mf = bias_correction(fit.bias[element],
-                             calibration.num.ion,
-                             calibration.den.ion,
-                             cruncher.t)
-        y = iratio(calibration.num.ion,calibration.den.ion)
-        out = predict(mf,y,1.0;cruncher...)
-        if !generic_names
-            generic_to_specific_pred_names!(out,calibration)
-        end
-        return out
-    end
-    return nothing
+    return predict(samp,method,interference.bias,fit;
+                   generic_names=generic_names)
 end
+
 function predict(samp::Sample,
+                 method::Gmethod,
                  proxy_channel::AbstractString,
                  interference::MonoInterference,
                  fit::Gfit;

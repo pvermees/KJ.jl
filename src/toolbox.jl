@@ -6,12 +6,12 @@ function formRatios(df::AbstractDataFrame;
     nc = size(labels,1)
     if (num=="" && den=="")
         return df
-    elseif num==""
-        n = findall(!=(den),labels)
-        d = fill(findfirst(==(den),labels),length(n))
     elseif den==""
         d = findall(!=(num),labels)
         n = fill(findfirst(==(num),labels),length(d))
+    else
+        n = findall(!=(den),labels)
+        d = fill(findfirst(==(den),labels),length(n))
     end
     mat = Matrix(df)
     ratios = @. mat[:,n]/mat[:,d]
