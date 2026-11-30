@@ -57,7 +57,7 @@ function fractionation!(fit::Gfit,
         println("Drift and downhole fractionation correction:\n")
         println(optimum)
     else
-        if optimum.stopped_by.time_limit
+        if Optim.iteration_limit_reached(optimum)
             @warn "Reached the maximum number of iterations " *
                 "before achieving convergence. " *
                 "Reduce the order of the polynomials or fix " *
