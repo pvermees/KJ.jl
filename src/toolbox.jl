@@ -3,7 +3,6 @@ function formRatios(df::AbstractDataFrame;
                     den::AbstractString="",
                     brackets::Bool=false)
     labels = names(df)
-    nc = size(labels,1)
     if (num=="" && den=="")
         return df
     elseif den==""

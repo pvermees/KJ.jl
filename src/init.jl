@@ -68,7 +68,6 @@ end
 function init_stoichiometry(csv::AbstractString=joinpath(@__DIR__,"../settings/stoichiometry.csv"))
     tab = CSV.read(csv, DataFrame)
     out = OrderedDict()
-    good = .!ismissing.(tab)
     for i in axes(tab,1)
         mineral = tab[i,"mineral"]
         conc = tab[i,2:end]

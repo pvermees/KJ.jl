@@ -7,7 +7,7 @@ module KJ
 
 using DataFrames, Dates, LinearAlgebra, Plots, Printf
 
-import Statistics, Distributions, Optim, CSV, ForwardDiff, FiniteDiff
+import Statistics, Distributions, Optim, CSV, ForwardDiff, FiniteDiff, Random
 
 include("init.jl")
 include("json.jl")

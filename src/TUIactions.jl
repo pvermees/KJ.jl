@@ -122,7 +122,6 @@ function TUIloadICPLAdata!(ctrl::AbstractDict)
     ctrl["run"] = load(ctrl["ICPpath"],ctrl["LApath"];
                        format=ctrl["format"])
     ctrl["priority"]["load"] = false
-    ctrl["head2name"] = true
     ctrl["multifile"] = false
     if !isnothing(ctrl["method"])
         TUIsetGroups!(ctrl)
@@ -791,8 +790,6 @@ function TUIratios!(ctrl::AbstractDict,
                     response::AbstractString)
     if response=="n"
         ctrl["den"] = ""
-    elseif response=="x"
-        return "xx"
     else
         i = parse(Int,response)
         channels = TUIgetChannels(ctrl)
@@ -952,7 +949,7 @@ end
 
 function TUIexportHelper(run::Vector{Sample},method::Gmethod,fit::Gfit)
     tab = averat(run,method,fit)
-    out = "xx"
+    out = "x"
     return tab, out
 end
 function TUIexportHelper(run::Vector{Sample},method::Cmethod,fit::Cfit)
@@ -1028,7 +1025,9 @@ function TUIsaveTemplate(ctrl::AbstractDict,
         write(file,"head2name = " * string(ctrl["head2name"]) * "\n")
         write(file,"transformation = \"" * ctrl["transformation"] * "\"\n")
         write(file,"nblocks = " * string(ctrl["nblocks"]) * "\n")
-        write(file,TUImethod2text(ctrl["method"]))
+        if !isnothing(ctrl["method"])
+            write(file,TUImethod2text(ctrl["method"])) 
+        end
     end
     return "xx"
 end
@@ -1103,7 +1102,7 @@ end
 function TUIsetNdrift!(ctrl::AbstractDict,
                        response::AbstractString)
     ndrift = parse(Int,response)
-    if ndrift < 1 @warning "ndrift must be >0.Setting ndrift=1." end
+    if ndrift < 1 @warn "ndrift must be >0.Setting ndrift=1." end
     ctrl["method"].ndrift = max(1,ndrift)
     return "x"    
 end
@@ -1135,7 +1134,7 @@ end
 
 function TUIclearPAcutoff!(ctrl::AbstractDict)
     ctrl["method"].PAcutoff = Inf
-    return "xx"
+    return "x"
 end
 
 function TUIaddStandard!(ctrl::AbstractDict,

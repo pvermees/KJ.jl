@@ -9,14 +9,14 @@ columns,"7,10,12"
 top,i
 interferences,a
 addInterference,1
-interferenceType,r
+interferenceType,m
 monoInterferenceProxy,"3,5,13"
 glass,a
 chooseGlass,1
 addGlassGroup,p
 addGlassByPrefix,Nist_REEint
 addInterference,2
-interferenceType,o
+interferenceType,p
 interferenceIon,1
 interferenceProxyChannel,8
 interferences,x

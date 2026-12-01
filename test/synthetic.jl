@@ -20,7 +20,7 @@ function random_sample(method::Gmethod,
                        relerr_P::Real=0.1,
                        relerr_d::Real=0.1,
                        group::String="sample")
-    Random.seed!(1)
+    Random.Random.seed!(1)
     t = range((i-1)/n,i/n,length=nblk+nsig)
     T = (spot_time .- t0)./60
     ft = polyFac(fit.drift,t)

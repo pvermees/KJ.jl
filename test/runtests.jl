@@ -1,4 +1,4 @@
-using Test, KJ, Dates, DataFrames, Infiltrator, Plots
+using Test, KJ, Dates, DataFrames, Plots
 import Distributions, CSV, Statistics, Random, LinearAlgebra
 
 include("synthetic.jl")
@@ -70,9 +70,9 @@ end
 
 function outliertest_synthetic()
     n = 100
-    Random.seed!(0)
-    random_values = rand(Distributions.Normal(0,1), n)
-    random_values[50] = rand(Distributions.Normal(0,10),1)[1]
+    Random.Random.seed!(0)
+    random_values = Random.rand(Distributions.Normal(0,1), n)
+    random_values[50] = Random.rand(Distributions.Normal(0,10),1)[1]
     outliers = detect_outliers(random_values)
     col = ones(n)
     col[outliers] .= 0
@@ -83,8 +83,8 @@ function outliertest_synthetic()
     mu = [0.0; 2.0]
     Sigma = [1.0 -1.2; -1.2 2.0]
     mvn = Distributions.MvNormal(mu, Sigma)
-    random_matrix = Matrix(rand(mvn, n)')
-    random_matrix[50,1] = rand(Distributions.Normal(3,10),1)[1]
+    random_matrix = Matrix(Random.rand(mvn, n)')
+    random_matrix[50,1] = Random.rand(Distributions.Normal(3,10),1)[1]
     outliers_2 = detect_outliers(random_matrix)
     col = ones(n)
     col[outliers_2] .= 0
@@ -486,7 +486,7 @@ function concentrationtest()
                 den=method.internal[1])
     @test p isa Plots.Plot
     display(p)
-    CSV.write("output/concentrations.csv",conc)
+    CSV.write(joinpath(@__DIR__,"output","concentrations.csv"),conc)
     return conc
 end
 
@@ -569,7 +569,7 @@ function glass_only_test()
                      groups=Dict("GLASS" => "NIST612"))
     fit = process!(myrun,method)
     export2IsoplotR(myrun,method,fit;
-                    fname="output/UPb_with_glass.json")
+                    fname=joinpath(@__DIR__,"output","UPb_with_glass.json"))
     p = KJ.plot(myrun[9],method;fit=fit,
                 transformation="log",den="Pb206")
     @test p isa Plots.Plot
@@ -761,19 +761,19 @@ function multicollector_test()
 end
 
 function LADR2KJtest()
-    ifname = "data/timestamp/timewindows_ladr.csv"
-    LADR2KJ(ifname;ofile="output/LADR.log")
+    ifname = joinpath(@__DIR__,"data","timestamp","timewindows_ladr.csv")
+    LADR2KJ(ifname;ofile=joinpath(@__DIR__,"output","LADR.log"))
 end
 
 module test
-function extend!(_KJ::AbstractDict)
-    old = _KJ["tree"]["top"]
-    _KJ["tree"]["top"] = (message = "test",
-                          help = "test",
-                          action = old.action)
+    function extend!(_KJ::AbstractDict)
+        old = _KJ["tree"]["top"]
+        _KJ["tree"]["top"] = (message = "test",
+                            help = "test",
+                            action = old.action)
+    end
 end
-export KJtree!
-end
+
 using .test
 function extensiontest(verbose=true)
     TUI(test;logbook="logs/extension.log")
@@ -792,8 +792,8 @@ Plots.closeall()
 @testset "set selection window" begin windowtest() end
 @testset "set method and blanks" begin blanktest(;doplot=true) end
 @testset "moving median test" begin mmediantest() end
-@testset "outlier detection" begin outliertest_synthetic() end
-@testset "outlier detection" begin outliertest_sample() end
+@testset "synthetic outlier detection" begin outliertest_synthetic() end
+@testset "real outlier detection" begin outliertest_sample() end
 @testset "create method" begin methodtest() end
 @testset "assign groups" begin grouptest(true) end
 @testset "predict Lu-Hf" begin predictest("Lu-Hf";snum=1) end

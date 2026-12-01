@@ -244,7 +244,7 @@ export swinData
 
 function windows2selection(windows::AbstractVector;
                            add_xy::Bool=false)
-    selection = Integer[]
+    selection = Int[]
     add_xy = add_xy && length(windows[1])>2
     if add_xy
         x = Float64[]
