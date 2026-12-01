@@ -46,7 +46,7 @@ function load(dname::AbstractString;
                 push!(samples,samp)
                 push!(datetimes,samp.datetime)
             catch e
-                println("Failed to read "*fname)
+                @warn "Failed to read file $fname"
             end
         end
     end
@@ -82,13 +82,13 @@ function load(dfile::AbstractString,
         dat.outlier = falses(size(dat,1))
         dat.t = dat[:,1] ./ dat[end,1]
     catch e
-        println("Failed to read "*dfile)
+        @warn "Failed to read file $dfile"
     end
     try
         timestamps = CSV.read(tfile, DataFrame)
         patch_time!(timestamps)
     catch e
-        println("Failed to read "*tfile)
+        @warn "Failed to read file $tfile"
     end
     run = parser_main(dat,timestamps)
     check_for_duplicate_snames!(run)
@@ -161,7 +161,7 @@ function readDat(fname::AbstractString,
         sname, datetime, header, skipto, footerskip =
             readThermoFisher(fname,head2name)
     else
-        KJerror("unknownFormat")
+        @error "Unknown data format: $format"
     end
     dat = CSV.read(
         fname,
@@ -195,7 +195,6 @@ end
 
 function readThermoFisher(fname::AbstractString,
                           head2name::Bool=true)
-
     lines = split(readuntil(fname, "Time"), "\n")
     snamestring = head2name ? split(lines[1],":")[1] : fname
     sname = split(split(snamestring,r"[\\/]")[end],".")[1]
@@ -203,8 +202,8 @@ function readThermoFisher(fname::AbstractString,
     from = findfirst(":",datetimeline)[1]+1
     to = findfirst(";",datetimeline)[1]-1
     datetime = automatic_datetime(datetimeline[from:to])
-    header = 14
-    skipto = 16
+    header = length(lines)
+    skipto = header + 2
     footerskip = 0
 
     return sname, datetime, header, skipto, footerskip
@@ -213,11 +212,7 @@ end
 
 function readFIN(fname::AbstractString,
                  head2name::Bool=true)
-    lines = split(readuntil(fname, "Time"), "\r\n")
-    # The FIN2 header (lines[3]) holds the run/sequence name, which is the same
-    # for every spot acquired in one session. The per-sample identifier is
-    # carried in the file name instead, so prefer it and fall back to the
-    # header only when no usable file name is available.
+    lines = split(readuntil(fname, "Time"), r"\r?\n")
     fnamebase = split(split(fname,r"[\\/]")[end],".FIN")[1]
     if head2name && isempty(fnamebase)
         snamestring = lines[3]
@@ -226,8 +221,8 @@ function readFIN(fname::AbstractString,
         sname = fnamebase
     end
     datetime = Dates.DateTime(lines[2],"EEEE, U dd, yyyy HH:MM:SS")
-    header = 8
-    skipto = 9
+    header = length(lines)
+    skipto = header+1
     footerskip = 0
     return sname, datetime, header, skipto, footerskip
 

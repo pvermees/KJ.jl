@@ -264,15 +264,7 @@ function init_KJtree()
             "the isotopes measured by the different channels by listing " *
             "them as a comma-separated list of numbers.",
             action = TUIsetProxies!
-        ),
-        "setInterferenceProxy" => (
-            message = TUIsetInterferenceProxyMessage,
-            help = "KJ is having trouble mapping the mass spectrometer " *
-            "channels to isotopic proxies. Please help it by identifying " *
-            "the isotopes measured by the different channels by listing " *
-            "them as a comma-separated list of numbers.",
-            action = TUIsetInterferenceProxy!
-        ),        
+        ),     
         "mineral" => (
             message = TUImineralMessage,
             help = nothing,
@@ -1140,7 +1132,6 @@ function init_KJtree()
             "c: choose a column to plot\n" *
             "p: previous\n" *
             "n: next\n" *
-            "g: goto\n" *
             "s: set the limits of the colour scale\n" *
             "x: Exit\n" *
             "?: Help",

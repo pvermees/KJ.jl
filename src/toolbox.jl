@@ -144,8 +144,9 @@ Returns the index of time t in sample samp.
 """
 function t2i(samp::Sample,t::Number)
     nt = size(samp.dat,1)
+    mint = samp.dat[1,1]
     maxt = samp.dat[end,1]
-    return Int(round(nt*t/maxt))
+    return round(Int,nt*(t-mint)/(maxt-mint))
 end
 export t2i
 
@@ -156,8 +157,9 @@ Returns the time in seconds at index `i` in sample `samp`.
 """
 function i2t(samp::Sample,i::Integer)
     ni = size(samp.dat,1)
+    mint = samp.dat[1,1]
     maxt = samp.dat[end,1]
-    return maxt*i/ni
+    return mint + (maxt-mint)*i/ni
 end
 export i2t
 
@@ -215,11 +217,11 @@ function automatic_datetime(datetime_string::AbstractString)
     elseif occursin(r"/", datetime_string)
         date_delim = '/'
     else
-        date_delim = nothing
+        date_delim = ""
     end
     if occursin(r"(?i:AM|PM)", datetime_string)
         time_format = "H:M:S p"
-    elseif occursin(r".", datetime_string)
+    elseif occursin(r"\.", datetime_string)
         time_format = "H:M:S.s"
     else
         time_format = "H:M:S"

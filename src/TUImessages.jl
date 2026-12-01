@@ -80,7 +80,7 @@ function TUImineralMessage(ctrl::AbstractDict)
 end
 
 function TUIstoichiometryMessage(ctrl::AbstractDict)
-    element = channel2element(ctrl["cache"])[1]
+    element = channel2element(ctrl["cache"])
     msg = "Specify the concentration (in wt%) of " * element * " in the sample:"
     return msg
 end

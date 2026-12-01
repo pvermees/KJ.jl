@@ -38,7 +38,11 @@ function fractionation!(fit::Gfit,
     end
 
     # initialise the parameters
-    init = zeros(method.ndrift)
+    if method.ndrift>0
+        init = zeros(method.ndrift)
+    else
+        @error "ndrift must be >0"
+    end
     if (method.ndown>0)
         init = vcat(init,zeros(method.ndown))
     end

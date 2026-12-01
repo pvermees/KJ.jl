@@ -5,12 +5,11 @@ A Julia package to process LA-ICP-MS data
 """
 module KJ
 
-using Infiltrator, DataFrames, Dates, LinearAlgebra, Printf, Plots
+using DataFrames, Dates, LinearAlgebra, Plots, Printf
 
 import Statistics, Distributions, Optim, CSV, ForwardDiff, FiniteDiff
 
 include("init.jl")
-include("errors.jl")
 include("json.jl")
 include("types.jl")
 include("OrderedDict.jl")

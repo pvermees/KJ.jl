@@ -485,10 +485,10 @@ function TUIremoveStandardsByNumber!(ctrl::AbstractDict,
     setGroup!(ctrl["run"],selection)
     groups = unique(getGroups(ctrl["run"]))
     standards = ctrl["method"].standards
-    for standard in standards
+    for standard in collect(standards)
         if !in(standard,groups)
             delete!(ctrl["method"].groups,standard)
-            pop!(standards,standard)
+            delete!(standards,standard)
         end
     end
     ctrl["priority"]["fractionation"] = length(standards) < 1
@@ -572,7 +572,7 @@ end
 
 function TUIremoveAllGlass!(ctrl::AbstractDict)
     SRMs = _KJ["glass"].names
-    for (key,value) in ctrl["method"].groups
+    for (key,value) in collect(ctrl["method"].groups)
         if in(value,SRMs)
             selection = getIndicesInGroup(ctrl["run"],key)
             setGroup!(ctrl["run"],selection,"sample")
@@ -1102,7 +1102,9 @@ end
 
 function TUIsetNdrift!(ctrl::AbstractDict,
                        response::AbstractString)
-    ctrl["method"].ndrift = parse(Int,response)
+    ndrift = parse(Int,response)
+    if ndrift < 1 @warning "ndrift must be >0.Setting ndrift=1." end
+    ctrl["method"].ndrift = max(1,ndrift)
     return "x"    
 end
 
@@ -1289,11 +1291,14 @@ function TUIchooseClims!(ctrl::AbstractDict,
         ctrl["clims"] = ()
     else
         parts = split(response,',')
-        if length(parts)>1 && all(isdigit,parts[1]) && all(isdigit,parts[2])
-            min = parse(Float64,parts[1])
-            max = parse(Float64,parts[2])
-            ctrl["clims"] = (min,max)
+        if length(parts)>1
+            min = tryparse(Float64,parts[1])
+            max = tryparse(Float64,parts[2])
+        else
+            min = nothing
+            max = nothing
         end
+        ctrl["clims"] = (min,max)
     end
     TUImap(ctrl)
     return "x"

@@ -60,5 +60,5 @@ function get_glass_anchor(methodname::AbstractString,
     P, D, d = getPDd(methodname)
     ratio = d * D
     y = get(_KJ["glass"],refmat)[ratio]
-    return (y=y)
+    return (y=y,)
 end
