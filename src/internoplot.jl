@@ -13,7 +13,7 @@ function add_concordia_line!(p::Plots.Plot)
     t = range(tmin,tmax;step=50)
     x = @. 1/(exp(L8*t)-1)
     y = @. U58*(exp(L5*t)-1)/(exp(L8*t)-1)
-    Plots.scatter!(p,x,y,linewidth=1.5,linecolor=:black)
+    Plots.plot!(p,x,y,linewidth=1.5,linecolor=:black)
 end
 
 """
@@ -46,27 +46,22 @@ function internoplot(samp::Sample,
     x0, sx0, y0, sy0, rx0y0 = internochron(samp,method,fit)
     E = [ [sx0^2 rx0y0*sx0*sy0 ]
           [rx0y0*sx0*sy0 sy0^2 ] ]
-    if isnothing(method)
-        p = internoplot(x0,y0,E,a.P,a.D,a.d;
-                        legend=legend,nsigma=nsigma,plot_options...)
-    else
-        xlab = method.P.ion * "/" * method.D.ion
-        ylab = method.d.ion * "/" * method.D.ion
-        p = internoplot(x0,y0,E,a.P,a.D,a.d;
-                        legend=legend,nsigma=nsigma,
-                        xlab=xlab,ylab=ylab,plot_options...)
-        ty0 = x0y02t(x0,y0,E,method.name)
-        sdig = 2
-        tdig = ceil(Int,log10(ty0.t/ty0.st)) + sdig
-        tstring = "t = " *
-            string(round(ty0.t,sigdigits=tdig)) * "±" *
-            string(round(ty0.st,sigdigits=sdig)) * "Ma"
-        Plots.annotate!(Plots.xlims(p)[2],
-                        Plots.ylims(p)[2],
-                        Plots.text(tstring,:right,titlefontsize))
-        if method=="U-Pb"
-            add_concordia_line!(p)
-        end
+    xlab = method.P.ion * "/" * method.D.ion
+    ylab = method.d.ion * "/" * method.D.ion
+    p = internoplot(x0,y0,E,a.P,a.D,a.d;
+                    legend=legend,nsigma=nsigma,
+                    xlab=xlab,ylab=ylab,plot_options...)
+    ty0 = x0y02t(x0,y0,E,method.name)
+    sdig = 2
+    tdig = ceil(Int,log10(ty0.t/ty0.st)) + sdig
+    tstring = "t = " *
+        string(round(ty0.t,sigdigits=tdig)) * "±" *
+        string(round(ty0.st,sigdigits=sdig)) * "Ma"
+    Plots.annotate!(Plots.xlims(p)[2],
+                    Plots.ylims(p)[2],
+                    Plots.text(tstring,:right,titlefontsize))
+    if method.name=="U-Pb"
+        add_concordia_line!(p)
     end
     Plots.title!(title;titlefontsize=titlefontsize)
     return p
