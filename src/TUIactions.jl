@@ -43,6 +43,9 @@ function TUIcheck(ctrl::AbstractDict,action::AbstractString)
 end
 
 function TUIread(ctrl::AbstractDict)
+    ctrl["i"] = 1
+    ctrl["fit"] = nothing
+    ctrl["priority"]["process"] = true
     if ctrl["template"]
         if ctrl["multifile"]
             return "loadICPdir"
@@ -154,6 +157,8 @@ end
 
 function TUImethod!(ctrl::AbstractDict,
                     response::AbstractString)
+    ctrl["i"] = 1
+    ctrl["priority"]["process"] = true
     if response=="c"
         ctrl["method"] = Cmethod(ctrl["run"])
         ctrl["fit"] = Cfit()
@@ -984,8 +989,7 @@ end
 
 function TUIexportLog(ctrl::AbstractDict,
                       response::AbstractString)
-    ctrl["history"] = ctrl["history"][1:end-1,:]
-    CSV.write(response,ctrl["history"])
+    CSV.write(response,ctrl["history"][1:end-1,:])
     return "xx"
 end
 
@@ -1002,6 +1006,9 @@ function TUIopenTemplate!(ctrl::AbstractDict,
         ctrl["priority"]["fractionation"] = TUIfractionationChecked(method)
         ctrl["priority"]["method"] = false
         ctrl["template"] = true
+        ctrl["fit"] = nothing
+        ctrl["priority"]["process"] = false
+        TUIsetGroups!(ctrl)
     end
     return "xx"
 end
