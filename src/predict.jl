@@ -119,7 +119,7 @@ function predict(samp::Sample,
         Cs = C[1,internal]
         return @. S * fit.par * C / Cs + bt
     else
-        KJerror("notStandard")
+        @error "Sample $(samp.sname) is not a standard for method $(method)."
     end
 end
 
@@ -197,29 +197,6 @@ function predict(mf::AbstractVector,
                  cruncher...)
     D = getD(mf,y,bd;cruncher...)
     return predict(mf,y,bd,D;cruncher...)
-end
-
-function predict(samp::Sample,
-                 ef::AbstractVector,
-                 blank::AbstractDataFrame,
-                 elements::AbstractDataFrame,
-                 internal::AbstractString)
-    if samp.group in _KJ["glass"].names
-        dat = windowData(samp;signal=true)
-        sig = getSignals(dat)
-        Sm = sig[:,internal]
-        concs = elements2concs(elements,samp.group)
-        R = collect((concs[:,Not(internal)]./concs[:,internal])[1,:])
-        bt = polyVal(blank,dat.t)
-        bXt = bt[:,Not(internal)]
-        bSt = bt[:,internal]
-        S = Sm.-bSt
-        out = copy(sig)
-        out[!,Not(internal)] = @. (R*ef)'*S + bXt
-        return out
-    else
-        KJerror("notStandard")
-    end
 end
 
 function predict(samp::Sample,

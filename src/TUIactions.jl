@@ -43,6 +43,9 @@ function TUIcheck(ctrl::AbstractDict,action::AbstractString)
 end
 
 function TUIread(ctrl::AbstractDict)
+    ctrl["i"] = 1
+    ctrl["fit"] = nothing
+    ctrl["priority"]["process"] = true
     if ctrl["template"]
         if ctrl["multifile"]
             return "loadICPdir"
@@ -119,7 +122,6 @@ function TUIloadICPLAdata!(ctrl::AbstractDict)
     ctrl["run"] = load(ctrl["ICPpath"],ctrl["LApath"];
                        format=ctrl["format"])
     ctrl["priority"]["load"] = false
-    ctrl["head2name"] = true
     ctrl["multifile"] = false
     if !isnothing(ctrl["method"])
         TUIsetGroups!(ctrl)
@@ -154,6 +156,8 @@ end
 
 function TUImethod!(ctrl::AbstractDict,
                     response::AbstractString)
+    ctrl["i"] = 1
+    ctrl["priority"]["process"] = true
     if response=="c"
         ctrl["method"] = Cmethod(ctrl["run"])
         ctrl["fit"] = Cfit()
@@ -480,10 +484,10 @@ function TUIremoveStandardsByNumber!(ctrl::AbstractDict,
     setGroup!(ctrl["run"],selection)
     groups = unique(getGroups(ctrl["run"]))
     standards = ctrl["method"].standards
-    for standard in standards
+    for standard in collect(standards)
         if !in(standard,groups)
             delete!(ctrl["method"].groups,standard)
-            pop!(standards,standard)
+            delete!(standards,standard)
         end
     end
     ctrl["priority"]["fractionation"] = length(standards) < 1
@@ -567,7 +571,7 @@ end
 
 function TUIremoveAllGlass!(ctrl::AbstractDict)
     SRMs = _KJ["glass"].names
-    for (key,value) in ctrl["method"].groups
+    for (key,value) in collect(ctrl["method"].groups)
         if in(value,SRMs)
             selection = getIndicesInGroup(ctrl["run"],key)
             setGroup!(ctrl["run"],selection,"sample")
@@ -786,8 +790,6 @@ function TUIratios!(ctrl::AbstractDict,
                     response::AbstractString)
     if response=="n"
         ctrl["den"] = ""
-    elseif response=="x"
-        return "xx"
     else
         i = parse(Int,response)
         channels = TUIgetChannels(ctrl)
@@ -947,7 +949,7 @@ end
 
 function TUIexportHelper(run::Vector{Sample},method::Gmethod,fit::Gfit)
     tab = averat(run,method,fit)
-    out = "xx"
+    out = "x"
     return tab, out
 end
 function TUIexportHelper(run::Vector{Sample},method::Cmethod,fit::Cfit)
@@ -984,8 +986,7 @@ end
 
 function TUIexportLog(ctrl::AbstractDict,
                       response::AbstractString)
-    ctrl["history"] = ctrl["history"][1:end-1,:]
-    CSV.write(response,ctrl["history"])
+    CSV.write(response,ctrl["history"][1:end-1,:])
     return "xx"
 end
 
@@ -1002,6 +1003,9 @@ function TUIopenTemplate!(ctrl::AbstractDict,
         ctrl["priority"]["fractionation"] = TUIfractionationChecked(method)
         ctrl["priority"]["method"] = false
         ctrl["template"] = true
+        ctrl["fit"] = nothing
+        ctrl["priority"]["process"] = false
+        TUIsetGroups!(ctrl)
     end
     return "xx"
 end
@@ -1021,7 +1025,9 @@ function TUIsaveTemplate(ctrl::AbstractDict,
         write(file,"head2name = " * string(ctrl["head2name"]) * "\n")
         write(file,"transformation = \"" * ctrl["transformation"] * "\"\n")
         write(file,"nblocks = " * string(ctrl["nblocks"]) * "\n")
-        write(file,TUImethod2text(ctrl["method"]))
+        if !isnothing(ctrl["method"])
+            write(file,TUImethod2text(ctrl["method"])) 
+        end
     end
     return "xx"
 end
@@ -1095,7 +1101,9 @@ end
 
 function TUIsetNdrift!(ctrl::AbstractDict,
                        response::AbstractString)
-    ctrl["method"].ndrift = parse(Int,response)
+    ndrift = parse(Int,response)
+    if ndrift < 1 @warn "ndrift must be >0.Setting ndrift=1." end
+    ctrl["method"].ndrift = max(1,ndrift)
     return "x"    
 end
 
@@ -1126,7 +1134,7 @@ end
 
 function TUIclearPAcutoff!(ctrl::AbstractDict)
     ctrl["method"].PAcutoff = Inf
-    return "xx"
+    return "x"
 end
 
 function TUIaddStandard!(ctrl::AbstractDict,
@@ -1282,11 +1290,14 @@ function TUIchooseClims!(ctrl::AbstractDict,
         ctrl["clims"] = ()
     else
         parts = split(response,',')
-        if length(parts)>1 && all(isdigit,parts[1]) && all(isdigit,parts[2])
-            min = parse(Float64,parts[1])
-            max = parse(Float64,parts[2])
-            ctrl["clims"] = (min,max)
+        if length(parts)>1
+            min = tryparse(Float64,parts[1])
+            max = tryparse(Float64,parts[2])
+        else
+            min = nothing
+            max = nothing
         end
+        ctrl["clims"] = (min,max)
     end
     TUImap(ctrl)
     return "x"

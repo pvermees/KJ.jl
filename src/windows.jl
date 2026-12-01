@@ -244,7 +244,7 @@ export swinData
 
 function windows2selection(windows::AbstractVector;
                            add_xy::Bool=false)
-    selection = Integer[]
+    selection = Int[]
     add_xy = add_xy && length(windows[1])>2
     if add_xy
         x = Float64[]
@@ -277,11 +277,10 @@ function string2windows(samp::Sample,text::AbstractString,single::Bool)
         parts = split(text,['(',')',','])
         stime = parse.(Float64,parts[2:4:end])
         ftime = parse.(Float64,parts[3:4:end])
-        nw = Int(round(size(parts,1)/4))
+        nw = round(Int,size(parts,1)/4)
     end
     windows = Vector{Tuple}(undef,nw)
     t = samp.dat[:,1]
-    nt = size(t,1)
     maxt = t[end]
     for i in 1:nw
         if stime[i]>t[end]

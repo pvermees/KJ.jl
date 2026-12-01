@@ -56,7 +56,8 @@ function fit_bias(run::Vector{Sample},
             cruncher_groups[standard] = (y=y,crunchers=crunchers)
         end
     end
-    init = [init_bias(cruncher_groups);zeros(m.nbias-1)]
+    init = [init_bias(cruncher_groups;bd=bd);
+            zeros(m.nbias-1)]
     objective = (par) -> SS(par,mass_num,mass_den,bd,cruncher_groups)
     optimum = Optim.optimize(objective,init)
     fit = Optim.minimizer(optimum)
@@ -64,11 +65,12 @@ function fit_bias(run::Vector{Sample},
 end
 export fit_bias
 
-function init_bias(cruncher_groups::AbstractDict)
+function init_bias(cruncher_groups::AbstractDict; 
+                   bd::AbstractFloat=1.0)
     bias = 0.0
     ncg = length(cruncher_groups)
     for group in values(cruncher_groups)
-        ytrue = group.y
+        ytrue = group.y*bd
         bmb = 0.0
         Dmb = 0.0
         for c in group.crunchers
@@ -133,7 +135,17 @@ function bias_correction(bias::Bias,
                          mass_den::Int;
                          t::AbstractVector,
                          other...)
-    beta = log(mass_num/mass_den)/log(bias.mass_num/bias.mass_den)
+    if mass_num == mass_den
+        N = ones(length(t))
+    else
+        N = log(mass_num/mass_den)
+    end
+    if bias.mass_num == bias.mass_den
+        D = ones(length(t))
+    else
+        D = log(bias.mass_num/bias.mass_den)
+    end
+    beta = N/D
     return polyFac(bias.par,t).^beta
 end
 function bias_correction(bias::Bias,

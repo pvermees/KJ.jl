@@ -31,7 +31,7 @@ function parser_df2sample(selected_ICP_data::AbstractDataFrame,
     dat = selected_ICP_data
     ICP_times = dat[:,1] .= dat[:,1] .- dat[1,1]
     nsweep = length(ICP_times)
-    sweep = ICP_times[end]/nsweep
+    sweep = ICP_times[end]/(nsweep-1)
     lag = round(Int,nsweep*(1-LA_on_off_times[end]/ICP_times[end]))
     ICP_on_off_indices = parser_LAtime2ICPindex(LA_on_off_times,lag,sweep)
     i0 = ICP_on_off_indices[1]
@@ -60,7 +60,7 @@ function parser_swin(i_on_off::AbstractVector,
                      t::AbstractVector;
                      absolute_buffer::AbstractFloat=2.0,
                      relative_buffer::AbstractFloat=0.1)
-    nwin = round(Int,length(x)/2)
+    nwin = div(length(x),2)
     nt = length(t)
     out = Vector{Tuple}(undef,nwin)
     for i in 1:nwin
@@ -158,7 +158,7 @@ function parser_lag_search_range(timestamps::AbstractDataFrame,
     LAduration = time_difference(timestamps[1,1],timestamps[end,1])
     ICPduration = parser_ICPduration(ICPtime)
     if LAduration > ICPduration
-        @warn The laser session is longer than the ICP-MS session!
+        @warn "The laser session is longer than the ICP-MS session!"
         upper = floor(Int,ICPduration/sweep)
     else
         upper = floor(Int,(ICPduration-LAduration)/sweep)
