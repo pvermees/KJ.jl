@@ -159,14 +159,24 @@ geti0(signals::AbstractDataFrame)
 Get the index of 'time zero', i.e. the onset of laser ablation.
 """
 function geti0(signals::AbstractDataFrame)
-    rowSums = sum.(eachrow(signals))
-    m = minimum(rowSums[rowSums .> 0])
-    total = log.(m .+ rowSums)
-    q = Statistics.quantile(total,[0.05,0.95])
-    mid = (q[2]+q[1])/2
-    (lovals,lens) = rle(total.<mid)
-    i = findfirst(lovals)
-    return max(2,sum(lens[1:i]))
+    if true # old
+        rowSums = sum.(eachrow(signals))
+        m = minimum(rowSums[rowSums .> 0])
+        total = log.(m .+ rowSums)
+        q = Statistics.quantile(total,[0.05,0.95])
+        mid = (q[2]+q[1])/2
+        (lovals,lens) = rle(total.<mid)
+        i = findfirst(lovals)
+        return max(2,sum(lens[1:i]))        
+    else # new
+        X = Matrix(signals)
+        Xc = X .- Statistics.mean(X, dims=1)
+        _, _, Vt = Statistics.svd(Xc, full=false)
+        scores1 = Xc * Vt[1, :]
+        grp_pc1 = scores1 .>= Statistics.median(scores1)
+        (_,lens) = rle(grp_pc1)
+        return max(2,lens[1])
+    end
 end
 export geti0
 
