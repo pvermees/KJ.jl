@@ -143,9 +143,8 @@ Returns the index of time t in sample samp.
 """
 function t2i(samp::Sample,t::Number)
     nt = size(samp.dat,1)
-    mint = samp.dat[1,1]
     maxt = samp.dat[end,1]
-    return round(Int,nt*(t-mint)/(maxt-mint))
+    return round(Int,nt*t/maxt)
 end
 export t2i
 
@@ -156,9 +155,8 @@ Returns the time in seconds at index `i` in sample `samp`.
 """
 function i2t(samp::Sample,i::Integer)
     ni = size(samp.dat,1)
-    mint = samp.dat[1,1]
     maxt = samp.dat[end,1]
-    return mint + (maxt-mint)*i/ni
+    return maxt*i/ni
 end
 export i2t
 

@@ -65,9 +65,7 @@ function fast_mcd(X::AbstractMatrix{<:Real};
                   nbest::Int=10,
                   nsub::Int=600,
                   max_c_steps::Int=100,
-                  reweight_quantile::Real=0.975,
-                  seed::Number=0)
-    Random.Random.seed!(seed)
+                  reweight_quantile::Real=0.975)
     X = Matrix{Float64}(X)
     n, p = size(X)
     if p < 1

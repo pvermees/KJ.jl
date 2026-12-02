@@ -1000,12 +1000,19 @@ function TUIopenTemplate!(ctrl::AbstractDict,
         ctrl["nblocks"] = nblocks
         ctrl["method"] = method
         ctrl["transformation"] = transformation
-        ctrl["priority"]["fractionation"] = TUIfractionationChecked(method)
-        ctrl["priority"]["method"] = false
-        ctrl["template"] = true
+        if isnothing(method)
+            ctrl["priority"]["method"] = true
+            ctrl["priority"]["fractionation"] = true
+        else
+            ctrl["priority"]["method"] = false
+            ctrl["priority"]["fractionation"] = TUIfractionationChecked(method)
+        end
+        ctrl["priority"]["process"] = true
+        if !isnothing(ctrl["run"]) 
+            TUIsetGroups!(ctrl) 
+        end
         ctrl["fit"] = nothing
-        ctrl["priority"]["process"] = false
-        TUIsetGroups!(ctrl)
+        ctrl["template"] = true
     end
     return "xx"
 end
@@ -1027,6 +1034,8 @@ function TUIsaveTemplate(ctrl::AbstractDict,
         write(file,"nblocks = " * string(ctrl["nblocks"]) * "\n")
         if !isnothing(ctrl["method"])
             write(file,TUImethod2text(ctrl["method"])) 
+        else
+            write(file,"method = nothing\n")
         end
     end
     return "xx"
@@ -1297,7 +1306,11 @@ function TUIchooseClims!(ctrl::AbstractDict,
             min = nothing
             max = nothing
         end
-        ctrl["clims"] = (min,max)
+        if isnothing(min) || isnothing(max)
+            ctrl["clims"] = ()
+        else
+            ctrl["clims"] = (min,max)
+        end
     end
     TUImap(ctrl)
     return "x"

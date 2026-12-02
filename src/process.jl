@@ -19,6 +19,7 @@ This function performs the full data reduction workflow:
     reference-material groups (default: true; samples in the `"sample"` group are
     excluded)
 - `verbose`: Print detailed diagnostic information (default: false)
+- `seed`: Random seed for the MCD-based outlier detector (default: 0)
 
 # Returns
 - Fitted `KJfit` object containing all correction parameters
@@ -27,7 +28,9 @@ function process!(run::Vector{Sample},
                   method::KJmethod;
                   setGroup::Bool=true,
                   reject_outliers::Bool=true,
-                  verbose::Bool=false)
+                  verbose::Bool=false,
+                  seed::Number=0)
+    Random.seed!(seed)
     if setGroup
         setGroup!(run,method)
     end
