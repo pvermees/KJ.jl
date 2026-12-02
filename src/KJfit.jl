@@ -13,7 +13,7 @@ function KJfit(method::Cmethod)
 end
 
 """
-    Gfit(method::Gmethod; blank=DataFrame(), drift=zeros(method.ndrift), down=zeros(method.ndown), adrift=drift, covmat=..., bias=Dict())
+    Gfit(method::Gmethod; blank=DataFrame(), drift=zeros(method.ndrift), down=zeros(method.ndown), adrift=drift, covmat=..., bias=Dict(), y0=Dict())
 
 Construct a geochronology fit object with optional initial parameters.
 """
@@ -24,8 +24,9 @@ function Gfit(method::Gmethod;
               adrift::AbstractVector = drift,
               covmat::AbstractMatrix = zeros(length([drift,down]),
                                              length([drift,down])),
-              bias::AbstractDict = Dict())
-    return Gfit(blank,drift,down,adrift,covmat,bias)
+              bias::AbstractDict = Dict(),
+              y0::AbstractDict = Dict{String,Float64}())
+    return Gfit(blank,drift,down,adrift,covmat,bias,y0)
 end
 
 """

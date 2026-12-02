@@ -1049,7 +1049,8 @@ function TUImethod2text(m::Gmethod)
     out *= "                 nblank = " * string(m.nblank) * ",\n"
     out *= "                 ndrift = " * string(m.ndrift) * ",\n"
     out *= "                 ndown = " * string(m.ndown) * ",\n"
-    out *= "                 PAcutoff = " * string(m.PAcutoff) * ")\n"
+    out *= "                 PAcutoff = " * string(m.PAcutoff) * ",\n"
+    out *= "                 fity0 = " * string(m.fity0) * ")\n"
     out *= "method.groups = " * string(m.groups) * "\n"
     out *= "method.bias = " * TUIcalibration2template(m.bias) * "\n"
     out *= "method.standards = " * string(m.standards) * "\n"
@@ -1139,6 +1140,23 @@ function TUIsetPAcutoff!(ctrl::AbstractDict,
     cutoff = tryparse(Float64,response)
     ctrl["method"].PAcutoff = ifelse(isnothing(cutoff),Inf,cutoff)
     return "xx"
+end
+
+function TUItoggleFity0!(ctrl::AbstractDict)
+    method = ctrl["method"]
+    if method isa Gmethod
+        method.fity0 = !method.fity0
+        if method.fity0
+            println("The isochron intercepts (y0) of the age standards " *
+                    "will be fitted along with the fractionation parameters.")
+        else
+            println("The isochron intercepts (y0) of the age standards " *
+                    "are fixed at their nominal values.")
+        end
+    else
+        println("This option only applies to geochronology methods.")
+    end
+    return nothing
 end
 
 function TUIclearPAcutoff!(ctrl::AbstractDict)

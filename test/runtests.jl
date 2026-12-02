@@ -653,6 +653,37 @@ function accuracytest(;drift=[0.0],down=[0.0,0.0],show=true,kw...)
     end
 end
 
+function fity0test(;offset=1.05,show=true)
+    refmat = KJ.get(KJ._KJ["refmat"]["Lu-Hf"],"BP")
+    nominal = refmat.y0
+    sy0 = refmat.sy0
+    y0_std = offset*nominal
+    # two spots with different Lu/Hf, so that the standard spans the isochron
+    myrun, method, truefit = synthetictest(;y0_std=y0_std,mu_std=[0.3,1.0])
+    fixedfit = process!(myrun,method)
+    method.fity0 = true
+    refmat.sy0 = Inf # no prior: estimate y0 from the data alone
+    freefit = try
+        process!(myrun,method)
+    finally
+        refmat.sy0 = sy0
+    end
+    n = size(freefit.covmat,1)
+    y0 = freefit.y0["BP"]
+    sy0fit = y0*sqrt(freefit.covmat[n,n])
+    @test abs(y0 - y0_std) < 3*sy0fit
+    sdrift = sqrt(freefit.covmat[1,1])
+    @test abs(freefit.drift[1]-truefit.drift[1]) < 3*sdrift
+    sdown = sqrt(freefit.covmat[2,2])
+    @test abs(freefit.down[2]-truefit.down[2]) < 3*sdown
+    summarise(freefit)
+    if show
+        p = KJ.plot(myrun[1],method;fit=freefit,transformation="sqrt")
+        @test p isa Plots.Plot
+        display(p)
+    end
+end
+
 function interference_test()
     method = methodtest(option="Lu-Hf")
     myrun = load("data/Lu-Hf";format="Agilent")
@@ -826,6 +857,7 @@ Plots.closeall()
 @testset "accuracy test 1" begin accuracytest() end
 @testset "accuracy test 2" begin accuracytest(drift=[-2.0]) end
 @testset "accuracy test 3" begin accuracytest(down=[0.0,0.5]) end
+@testset "fit y0 test" begin fity0test() end
 @testset "interference test" begin interference_test() end
 @testset "bias test" begin biastest("Re-Os";nblank=0) end
 @testset "ReOs test" begin ReOs_test() end

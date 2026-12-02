@@ -155,7 +155,7 @@ end
 
 """
     SS(a::Union{IsochronAnchor,PointAnchor}, ft::AbstractVector, hT::AbstractVector; cruncher...)
-    SS(par::AbstractVector, method::Gmethod, cruncher_groups::AbstractDict; verbose=false)
+    SS(par::AbstractVector, method::Gmethod, cruncher_groups::AbstractDict; y0names=String[], y0priors=[], verbose=false)
     SS(bias::Bias, y::AbstractFloat, bd::AbstractFloat; cruncher...)
     SS(bias::MonoBias; cruncher...)
 
@@ -170,6 +170,9 @@ and bias terms.
 - `ft`, `hT`: Fractionation factors (for anchor-based calls)
 - `method`: Geochronology method (for parameter-based calls)
 - `cruncher`/`cruncher_groups`: Data and covariances
+- `y0names`, `y0priors`: Standards whose isochron intercept is fitted (as
+  `log(y0)` at the end of `par`), and their reference values `(y0,sy0)`,
+  which add a Gaussian penalty when `sy0` is finite and positive
 - `verbose`: Print diagnostic information
 
 # Returns
@@ -197,15 +200,23 @@ end
 function SS(par::AbstractVector,
             method::Gmethod,
             cruncher_groups::AbstractDict;
+            y0names::AbstractVector=String[],
+            y0priors::AbstractVector=NamedTuple[],
             verbose::Bool=false)
-    fit = par2fit(par,method)
+    fit = par2fit(par,method;y0names=y0names)
     out = 0.0
-    for crunchers in values(cruncher_groups)
+    for (refmat,crunchers) in cruncher_groups
         a = crunchers.anchor
+        if haskey(fit.y0,refmat)
+            a = IsochronAnchor(a.x0,fit.y0[refmat],a.y1)
+        end
         for cruncher in crunchers.crunchers
             ft, hT = ft_hT(fit,method.PAcutoff;cruncher...)
             out += SS(a,ft,hT;cruncher...)
         end
+    end
+    for (i,refmat) in enumerate(y0names)
+        out += y0penalty(fit.y0[refmat],y0priors[i])
     end
     if verbose
         println(par,": ",out)

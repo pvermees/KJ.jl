@@ -210,6 +210,7 @@ Geochronology method definition for parent-daughter isotope dating systems.
     ndown::Int = 1
     nbias::Int = 1
     PAcutoff::Float64 = Inf
+    fity0::Bool = false
 end
 export Gmethod
 
@@ -295,6 +296,8 @@ Fitted parameters for geochronology methods.
 - `adrift`: Vector of analog mode drift parameters
 - `covmat`: Covariance matrix of fitted parameters
 - `bias`: Dictionary of mass bias corrections by element
+- `y0`: Fitted isochron intercepts of the age standards (refmat name => y0),
+  populated only when `method.fity0` is `true`
 """
 mutable struct Gfit <: KJfit
     blank::DataFrame
@@ -303,6 +306,7 @@ mutable struct Gfit <: KJfit
     adrift::Vector{Float64}
     covmat::Matrix
     bias::Dict{String,AbstractBias}
+    y0::Dict{String,Float64}
 end
 export Gfit
 
