@@ -38,6 +38,21 @@ function getAnchor(standard::IsochronRefmat;
     y0 = standard.y0
     return IsochronAnchor(x0,y0,y1)
 end
+"""
+    getAnchor(method::Gmethod, refmat::AbstractString, fit::Gfit)
+
+As `getAnchor(method.name,refmat)`, but replace the y-intercept of an
+isochron anchor with its fitted value in `fit.y0`, if there is one.
+"""
+function getAnchor(method::Gmethod,
+                   refmat::AbstractString,
+                   fit::Gfit)
+    a = getAnchor(method.name,refmat)
+    if a isa IsochronAnchor && haskey(fit.y0,refmat)
+        a = IsochronAnchor(a.x0,fit.y0[refmat],a.y1)
+    end
+    return a
+end
 function getAnchor(standard::PointRefmat;kwargs...)
     return PointAnchor(standard.x,standard.y)
 end

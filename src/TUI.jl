@@ -928,6 +928,7 @@ function init_KJtree()
             "d: Set the polynomial order of the drift correction\n" * 
             "h: Set the polynomial order of the down hole fractionation correction\n" * 
             "p: Subset the data by P/A cutoff\n" * 
+            "y: Toggle fitting of the age standards' isochron intercepts (y0)\n" * 
             "l: List the available age standards\n" * 
             "a: Define new age standards\n" * 
             "r: List the available reference glasses\n" * 
@@ -944,6 +945,7 @@ function init_KJtree()
                 "d" => "setNdrift",
                 "h" => "setNdown",
                 "p" => "PA",
+                "y" => TUItoggleFity0!,
                 "l" => TUIstandardsTab,
                 "a" => "addStandard",
                 "r" => TUIglassTab,

@@ -64,6 +64,8 @@ function synthetic!(method::Gmethod;
                     t_smp::T,
                     y0_smp::T,
                     y0_glass::T,
+                    y0_std::Union{Nothing,T}=nothing,
+                    mu_std::AbstractVector=[0.5,0.5],
                     D::T=1e4,
                     relerr_D::T=0.1,
                     relerr_P::T=0.1,
@@ -77,7 +79,9 @@ function synthetic!(method::Gmethod;
     x0_std = 1/(exp(lambda*t_std)-1)
     x0_smp = 1/(exp(lambda*t_smp)-1)
     a = getAnchor(method.name,collect(method.standards)[1])
-    y0_std = a.y0
+    if isnothing(y0_std)
+        y0_std = a.y0
+    end
     fit = Gfit(method;drift=drift,down=down)
     channels = getChannels(method)
     fit.blank = DataFrame(zeros(method.nblank,length(channels)), channels)
@@ -87,7 +91,7 @@ function synthetic!(method::Gmethod;
                       nblk=nblk,nsig=nsig,sname="BP_1",
                       dtime=DateTime("2025-01-01T08:00:00"),
                       spot_time=spot_time,t0=t0,bwin=bwin,swin=swin,
-                      mu=0.5,sigma=0.1,x0=x0_std,y0=y0_std,
+                      mu=mu_std[1],sigma=0.1,x0=x0_std,y0=y0_std,
                       D=D,relerr_D=relerr_D,relerr_P=relerr_P,relerr_d=relerr_d,
                       group="BP"),
         random_sample(method,fit;i=2,n=4,
@@ -107,7 +111,7 @@ function synthetic!(method::Gmethod;
                       nblk=nblk,nsig=nsig,sname="BP_2",
                       dtime=DateTime("2025-01-01T08:03:00"),
                       spot_time=spot_time,t0=t0,bwin=bwin,swin=swin,
-                      mu=0.5,sigma=0.1,x0=x0_std,y0=y0_std,
+                      mu=mu_std[2],sigma=0.1,x0=x0_std,y0=y0_std,
                       D=D*2,relerr_D=relerr_D,relerr_P=relerr_P,relerr_d=relerr_d,
                       group="BP")
     ]

@@ -49,9 +49,13 @@ function fractionation!(fit::Gfit,
     if isfinite(method.PAcutoff)
         init = vcat(init,zeros(method.ndrift))
     end
+    y0names, y0priors = y0setup(method,cruncher_groups)
+    init = vcat(init,[log(prior.y0) for prior in y0priors])
 
     # define the objective function
     objective = (par) -> SS(par,method,cruncher_groups;
+                            y0names=y0names,
+                            y0priors=y0priors,
                             verbose=verbose)
 
     # fit the model
@@ -75,17 +79,64 @@ function fractionation!(fit::Gfit,
 
     # update the fit
     solution = Optim.minimizer(optimum)
-    par2Gfit!(fit,method,solution)
-    fractionation_error!(fit,objective,solution)
+    par2Gfit!(fit,method,solution;y0names=y0names)
+    fractionation_error!(fit,objective,solution;
+                         nfrac=nfracpar(method))
 end
 function fractionation_error!(fit::Gfit,
                               objective::Function,
-                              solution::AbstractVector)
+                              solution::AbstractVector;
+                              nfrac::Int=length(solution))
     H = FiniteDiff.finite_difference_hessian(objective, solution)
-    if rank(H)==size(H,1)
-        fit.covmat = inv(H/2)
+    fullrank = rank(H)==size(H,1)
+    fit.covmat = fullrank ? inv(H/2) : pinv(H/2)
+    if length(solution) > nfrac &&
+        (!fullrank || any(diag(fit.covmat) .<= 0))
+        @warn "The isochron intercepts (y0) of the age standards " *
+            "are poorly constrained by the data. Fitting them requires " *
+            "spots with different P/D ratios within each standard. " *
+            "Provide a finite s[y0] for the standards, or set fity0=false."
+    end
+end
+
+"""
+    y0setup(method::Gmethod, cruncher_groups::AbstractDict)
+
+Select the isochron standards whose y-intercept is to be fitted
+(only if `method.fity0` is `true`), in a fixed (sorted) order.
+Returns their names and their reference values and uncertainties,
+which serve as initial values and (if s[y0] is finite and positive)
+as Gaussian priors.
+"""
+function y0setup(method::Gmethod,
+                 cruncher_groups::AbstractDict)
+    y0names = String[]
+    y0priors = NamedTuple{(:y0,:sy0),Tuple{Float64,Float64}}[]
+    if !method.fity0
+        return y0names, y0priors
+    end
+    for refmat in sort(collect(keys(cruncher_groups)))
+        a = cruncher_groups[refmat].anchor
+        if a isa IsochronAnchor
+            if a.y0 > 0
+                standard = get(_KJ["refmat"][method.name],refmat)
+                push!(y0names,refmat)
+                push!(y0priors,(y0=a.y0,sy0=standard.sy0))
+            else
+                @warn "Cannot fit the isochron intercept of " * refmat *
+                    " because its nominal value is not positive."
+            end
+        end
+    end
+    return y0names, y0priors
+end
+
+function y0penalty(y0::Real,
+                   prior::NamedTuple)
+    if prior.sy0 > 0 && isfinite(prior.sy0)
+        return ((y0 - prior.y0)/prior.sy0)^2
     else
-        fit.covmat = pinv(H/2)
+        return 0.0
     end
 end
 
@@ -122,17 +173,35 @@ function fractionation!(fit::Cfit,
 end
 export fractionation!
 
+function nfracpar(method::Gmethod)
+    nadrift = isfinite(method.PAcutoff) ? method.ndrift : 0
+    return method.ndrift + method.ndown + nadrift
+end
+
+function par2y0(par::AbstractVector,
+                method::Gmethod,
+                y0names::AbstractVector)
+    n = nfracpar(method)
+    return Dict{String,Float64}(name => exp(par[n+i])
+                                for (i,name) in enumerate(y0names))
+end
+
 function par2Gfit!(fit::Gfit,
                    method::Gmethod,
-                   par::AbstractVector)
-    fit.drift = par[1:method.ndrift]
-    fit.down = vcat(0.0,par[method.ndrift+1:method.ndrift+method.ndown])
-    fit.adrift = isfinite(method.PAcutoff) ? par[end-method.ndrift+1:end] : fit.drift
+                   par::AbstractVector;
+                   y0names::AbstractVector=String[])
+    nd = method.ndrift
+    nh = method.ndown
+    fit.drift = par[1:nd]
+    fit.down = vcat(0.0,par[nd+1:nd+nh])
+    fit.adrift = isfinite(method.PAcutoff) ? par[nd+nh+1:nd+nh+nd] : fit.drift
+    fit.y0 = par2y0(par,method,y0names)
 end
 function par2fit(par::AbstractVector,
-                 method::Gmethod)
+                 method::Gmethod;
+                 y0names::AbstractVector=String[])
     fit = Gfit(method)
-    par2Gfit!(fit,method,par)
+    par2Gfit!(fit,method,par;y0names=y0names)
     return fit
 end
 

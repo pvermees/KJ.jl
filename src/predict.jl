@@ -26,7 +26,7 @@ function predict(samp::Sample,
                  generic_names::Bool=true)
     if samp.group in method.standards
         standard = method.groups[samp.group]
-        a = getAnchor(method.name,standard)
+        a = getAnchor(method,standard,fit)
         c = FCruncher(samp,method,fit)
         ft, hT = ft_hT(fit,method.PAcutoff;c...)
         out = predict(a,ft,hT;c...)

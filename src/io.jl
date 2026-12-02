@@ -381,6 +381,12 @@ function summarise(fit::Gfit)
     for (key, bias) in fit.bias
         println("Bias for ", key, ": ", bias.par)
     end
+    n = size(fit.covmat,1) - length(fit.y0)
+    for (i,refmat) in enumerate(sort(collect(keys(fit.y0))))
+        y0 = fit.y0[refmat]
+        sy0 = y0*sqrt(max(fit.covmat[n+i,n+i],0.0))
+        println("y0 for ", refmat, ": ", y0, " ± ", sy0)
+    end
 end
 
 """
