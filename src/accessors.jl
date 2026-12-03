@@ -157,26 +157,37 @@ export setGroup!
 geti0(signals::AbstractDataFrame)
 
 Get the index of 'time zero', i.e. the onset of laser ablation.
+The onset is estimated for each column separately and the median
+of these estimates is returned.
 """
 function geti0(signals::AbstractDataFrame)
-    if true # old
-        rowSums = sum.(eachrow(signals))
-        m = minimum(rowSums[rowSums .> 0])
-        total = log.(m .+ rowSums)
-        q = Statistics.quantile(total,[0.05,0.95])
-        mid = (q[2]+q[1])/2
-        (lovals,lens) = rle(total.<mid)
-        i = findfirst(lovals)
-        return max(2,sum(lens[1:i]))        
-    else # new
-        X = Matrix(signals)
-        Xc = X .- Statistics.mean(X, dims=1)
-        _, _, Vt = Statistics.svd(Xc, full=false)
-        scores1 = Xc * Vt[1, :]
-        grp_pc1 = scores1 .>= Statistics.median(scores1)
-        (_,lens) = rle(grp_pc1)
-        return max(2,lens[1])
+    i0s = Int[]
+    for col in eachcol(signals)
+        i0 = geti0(col)
+        if !isnothing(i0)
+            push!(i0s,i0)
+        end
     end
+    if isempty(i0s)
+        return 2
+    end
+    return max(2,round(Int,Statistics.median(i0s)))
+end
+function geti0(signal::AbstractVector)
+    pos = signal[signal .> 0]
+    if isempty(pos)
+        return nothing
+    end
+    m = minimum(pos)
+    total = log.(m .+ max.(signal,0))
+    q = Statistics.quantile(total,[0.05,0.95])
+    mid = (q[2]+q[1])/2
+    (lovals,lens) = rle(total.<mid)
+    i = findfirst(lovals)
+    if isnothing(i)
+        return nothing
+    end
+    return max(2,sum(lens[1:i]))
 end
 export geti0
 
