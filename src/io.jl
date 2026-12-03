@@ -1,5 +1,5 @@
 """
-    load(dname::AbstractString; format="Agilent", head2name=true, nblocks=1, absolute_buffer=2.0, relative_buffer=0.1)
+    load(dname::AbstractString; format="Agilent", head2name=true, normalizenames=false, nblocks=1, absolute_buffer=2.0, relative_buffer=0.1)
     load(dfile::AbstractString, tfile::AbstractString; format="Agilent")
 
 Load LA-ICP-MS data from files.
@@ -17,7 +17,7 @@ samples are merged into blocks (`nblocks > 1`).
 - `format`: File format - "Agilent", "ThermoFisher", or "FIN2" (default: "Agilent")
 - `head2name`: Use file header for sample name (default: true)
 - `normalizenames`: Normalise the column names of input data (e.g. "Sr86 -> 103" becomes :Sr86_103) (default: false)
-- `nblocks`: Number of blocks to merge samples into (default: 1, no merging)
+- `nblocks`: Number of consecutive samples merged into each block (default: 1, no merging)
 - `absolute_buffer`: Absolute time buffer for automatic window selection (default: 2.0 seconds)
 - `relative_buffer`: Relative time buffer for automatic window selection (default: 0.1)
 

@@ -163,7 +163,7 @@ export setSwin!
 """
     shift_windows!(run::Vector{Sample}, shift::Number=0.0)
 
-Shift both blank and signal windows for all samples in a run by a given time offset.
+Shift `t0` and both blank and signal windows for all samples in a run by a given time offset.
 
 # Arguments
 - `run`: Vector of samples

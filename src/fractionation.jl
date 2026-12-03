@@ -141,12 +141,18 @@ function y0penalty(y0::Real,
 end
 
 """
-     Cs  sum(S_i X_i)
-[f = -- --------------]
-     C    sum(S_i^2)
+    fractionation!(fit::Cfit, method::Cmethod, run::Vector{Sample}; kwargs...)
 
-with C, Cs = reference concentrations of the elements and internal standard
-     X_i, S_i = blank-corrected measurement for elements and internal standard
+Fit the sensitivity factors of a concentration method from its standards:
+
+```
+    Cs  sum(S_i X_i)
+f = -- --------------
+    C    sum(S_i^2)
+```
+
+with `C`, `Cs` the reference concentrations of the element and internal
+standard, and `X_i`, `S_i` their blank-corrected measurements.
 """
 function fractionation!(fit::Cfit,
                         method::Cmethod,
