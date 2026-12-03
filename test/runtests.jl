@@ -123,7 +123,7 @@ function methodtest(;option="all")
                          D=Pairing(ion="Hf176",channel="Hf176 -> 258"),
                          d=Pairing(ion="Hf177",proxy="Hf178",channel="Hf178 -> 260"),
                          standards=Set(["hogsbo"]))
-        Calibration!(method;standards=Set(["NIST612p"]))
+        Calibration!(method;standards=Set(["NIST612p"]),mass_shift=82)
         method.D.interferences["Lu176"] = Interference(proxy="Lu175",channel="Lu175 -> 257")
 
         @test method.D.proxy == "Hf176"
@@ -139,10 +139,11 @@ function methodtest(;option="all")
                          D=Pairing(ion="Os187",channel="Os187 -> 251"),
                          d=Pairing(ion="Os188",proxy="Os189",channel="Os189 -> 253"),
                          standards=Set(["Qmoly"]))
-        Calibration!(method;standards=Set(["Nis3"]))
+        Calibration!(method;standards=Set(["Nis3"]),mass_shift=64)
         Re_bias = Calibration(num=(ion="Re187",channel="Os187 -> 251"),
                               den=(ion="Re185",channel="Re185 -> 249"),
-                              standards=Set(["Nist_massbias"]))
+                              standards=Set(["Nist_massbias"]),
+                              mass_shift=64)
         method.P.interferences["Tm169 -> 185"] = MonoInterference(metal="Lu175 -> 191",
                                                                   oxide="Ir191 -> 191",
                                                                   standards=Set(["Nist_REEint"]))

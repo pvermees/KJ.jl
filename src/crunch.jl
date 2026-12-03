@@ -158,7 +158,7 @@ end
     SS(par::AbstractVector, method::Gmethod, cruncher_groups::AbstractDict; y0names=String[], y0priors=[], verbose=false)
     SS(bias::Bias, y::AbstractFloat, bd::AbstractFloat; cruncher...)
     SS(bias::MonoBias; cruncher...)
-    SS(par::AbstractVector, mass_num::Int, mass_den::Int, bd::AbstractFloat, cruncher_groups::AbstractDict; verbose=false)
+    SS(par::AbstractVector, mass_num::Int, mass_den::Int, mass_shift::Int, bd::AbstractFloat, cruncher_groups::AbstractDict; verbose=false)
 
 Calculate the sum of squares objective function for optimization.
 
@@ -170,7 +170,8 @@ and bias terms.
 - `a`/`par`/`bias`: Anchor, parameter vector, or bias model, depending on the overload
 - `ft`, `hT`: Fractionation factors (for anchor-based calls)
 - `method`: Geochronology method (for parameter-based calls)
-- `mass_num`, `mass_den`, `bd`: Isotope masses and reference ratio (for bias fitting)
+- `mass_num`, `mass_den`, `mass_shift`, `bd`: Atomic masses, offset of the
+  measured masses, and reference ratio (for bias fitting)
 - `cruncher`/`cruncher_groups`: Data and covariances
 - `y0names`, `y0priors`: Standards whose isochron intercept is fitted (as
   `log(y0)` at the end of `par`), and their reference values `(y0,sy0)`,
@@ -246,11 +247,12 @@ end
 function SS(par::AbstractVector,
             mass_num::Int,
             mass_den::Int,
+            mass_shift::Int,
             bd::AbstractFloat,
             cruncher_groups::AbstractDict;
             verbose::Bool=false)
     out = 0.0
-    bias = Bias(mass_num,mass_den,par)
+    bias = Bias(mass_num,mass_den,mass_shift,par)
     for cg in values(cruncher_groups)
         for cruncher in cg.crunchers
             out += SS(bias,cg.y,bd;cruncher...)

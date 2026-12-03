@@ -614,6 +614,7 @@ function TUIprintBias(ctrl::AbstractDict,
                       calibration::Calibration)
     msg = "num = " * calibration.num.ion * " (" * calibration.num.channel * ")"
     msg *= "; den = " * calibration.den.ion * " (" * calibration.den.channel * ")"
+    msg *= "; mass shift = " * string(calibration.mass_shift)
     for standard in calibration.standards
         msg *= "; prefix = " * standard
         msg *= "; standard = " * ctrl["method"].groups[standard] * "\n"
@@ -689,6 +690,14 @@ function TUIcalibration!(ctrl::AbstractDict,
     bias = Calibration(num=(ion=isotopes[i1],channel=channels[i2]),
                        den=(ion=isotopes[i3],channel=channels[i4]))
     ctrl["cache"].bias = bias
+    return "massShift"
+end
+
+function TUIsetMassShift!(ctrl::AbstractDict,
+                          response::AbstractString)
+    shift = tryparse(Int,response)
+    ctrl["cache"].bias.mass_shift = ifelse(isnothing(shift),0,shift)
+    pop!(ctrl["chain"]) # replace "massShift" with the next step instead of nesting
     return TUIbiasStandardDispatch(ctrl)
 end
 
@@ -1067,7 +1076,8 @@ end
 function TUIcalibration2template(calibration::Calibration)
     out  = "Calibration(num=" * string(calibration.num)
     out *= ", den=" * string(calibration.den) 
-    out *= ", standards=" * string(calibration.standards) * ")"
+    out *= ", standards=" * string(calibration.standards)
+    out *= ", mass_shift=" * string(calibration.mass_shift) * ")"
     return out
 end
 

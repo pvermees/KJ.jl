@@ -2,12 +2,13 @@
     blocks(run::Vector{Sample}, nblocks::Integer; absolute_buffer=2.0, relative_buffer=0.1)
 
 Split a run into contiguous blocks of `nblocks` samples and merge the samples
-within each block. The number of blocks is `div(length(run), nblocks)`, so
-trailing samples that do not fill a complete block are dropped.
+within each block. The number of blocks is computed by rounding
+`length(run) / nblocks`; therefore, use a block size that divides the run
+length to avoid dropping trailing samples or indexing past the end of the run.
 
 # Arguments
 - `run`: Vector of samples to divide into blocks
-- `nblocks`: Number of samples per block
+- `nblocks`: Number of blocks to divide the run into
 - `absolute_buffer`: Absolute time buffer for automatic window selection (default: 2.0 seconds)
 - `relative_buffer`: Relative time buffer for automatic window selection (default: 0.1)
 
@@ -18,6 +19,9 @@ function blocks(run::Vector{Sample},
                 nblocks::Integer;
                 absolute_buffer::AbstractFloat=2.0,
                 relative_buffer::AbstractFloat=0.1)
+    if iszero(length(run)%nblocks)
+        @warn "Run length is not divisible by nblocks"
+    end
     ns = div(length(run),nblocks)
     out = Vector{Sample}(undef,ns)
     for i in eachindex(out)

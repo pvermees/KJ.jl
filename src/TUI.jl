@@ -475,6 +475,20 @@ function init_KJtree()
             "a reference material in which the ratio of the two selected isotopes is known.",
             action = TUIcalibration!
         ),
+        "massShift" => (
+            message =
+            "Enter the mass shift between the measured and atomic masses " *
+            "(e.g. 82 for Hf178 -> 260; 0 if measured on mass) " *
+            "(? for help, x to exit):",
+            help =
+            "In reaction cell mode, ions may be measured as reaction products " *
+            "at a different mass than their atomic mass. For example, Hf178 " *
+            "may be measured at mass 260, i.e. with a mass shift of 82. The " *
+            "mass shift is assumed to be the same for the numerator and " *
+            "denominator, and is used to extrapolate the mass bias to other " *
+            "isotopes. Enter 0 if the isotopes are measured on mass.",
+            action = TUIsetMassShift!
+        ),
         "biasStandards" => (
             message = TUIchooseBiasStandardMessage,
             help =

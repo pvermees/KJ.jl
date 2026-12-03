@@ -23,7 +23,7 @@ Abstract base type for interference correction specifications. Concrete subtypes
 - **`MonoInterference`**: Mono-isotopic rare earth element oxide interference correction with metal channel, oxide channel, and reference material standards
 
 ### `Calibration`
-Settings for mass bias correction. Specifies numerator and denominator isotopes (with ion and channel names) and the set of reference materials used for calibration.
+Settings for mass bias correction. Specifies numerator and denominator isotopes (with ion and channel names), the set of reference materials used for calibration, and the mass shift between the measured and atomic masses (e.g. 82 for Hf178 measured at mass 260; default 0).
 
 ### `AbstractRefmat`
 Abstract base type for reference material definitions. Concrete subtypes include:
@@ -42,7 +42,7 @@ Abstract base type for anchor point definitions in isotope ratio space. Anchor p
 ### `AbstractBias`
 Abstract base type for mass bias correction parameters. Concrete subtypes include:
 
-- **`Bias`**: Standard isotope ratio bias with numerator mass, denominator mass, and polynomial correction coefficients
+- **`Bias`**: Standard isotope ratio bias with numerator mass, denominator mass, mass shift, and polynomial correction coefficients
 - **`MonoBias`**: Bias-like correction for mono-isotopic interference corrections 
 
 ### `KJfit`
