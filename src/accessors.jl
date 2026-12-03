@@ -157,8 +157,11 @@ export setGroup!
 geti0(signals::AbstractDataFrame)
 
 Get the index of 'time zero', i.e. the onset of laser ablation.
-The onset is estimated for each column separately and the median
-of these estimates is returned.
+The onset is estimated for each column (channel) of `signals`
+separately using `geti0(signal::AbstractVector)`, and the median of
+these estimates is returned, rounded to the nearest integer. Columns
+for which no onset can be determined are ignored. Returns 2 if no
+column yields an estimate. The returned index is never less than 2.
 """
 function geti0(signals::AbstractDataFrame)
     i0s = Int[]
@@ -173,6 +176,17 @@ function geti0(signals::AbstractDataFrame)
     end
     return max(2,round(Int,Statistics.median(i0s)))
 end
+"""
+geti0(signal::AbstractVector)
+
+Get the index of 'time zero' for a single signal. Negative values are
+set to zero, and the signal is log-transformed after adding its
+smallest positive value. The onset is the end of the first run of
+values below the midpoint between the 5th and 95th percentiles of
+the transformed signal. Returns `nothing` if the signal contains no
+positive values or no value below this midpoint; otherwise returns
+an index of at least 2.
+"""
 function geti0(signal::AbstractVector)
     pos = signal[signal .> 0]
     if isempty(pos)
@@ -218,7 +232,7 @@ end
 """
 sett0!(samp::Sample)
 
-Automatically set time zero for a single sample.
+Automatically set time zero for a single sample, using `geti0`.
 """
 function sett0!(samp::Sample)
     dat = getSignals(samp)

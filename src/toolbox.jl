@@ -117,7 +117,9 @@ function df2cov(mat::Matrix)
     return Statistics.cov(d)./2
 end
 """
-function df2cov(df::AbstractDataFrame)
+df2cov(df::AbstractDataFrame)
+
+As `df2cov(mat::Matrix)`, for the columns of a data frame.
 """
 function df2cov(df::AbstractDataFrame)
     return df2cov(Matrix(df))

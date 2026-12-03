@@ -1,5 +1,5 @@
 """
-    process!(run::Vector{Sample}, method::KJmethod; setGroup=true, reject_outliers=true, verbose=false)
+    process!(run::Vector{Sample}, method::KJmethod; setGroup=true, reject_outliers=true, verbose=false, seed=0)
 
 Process a complete run of LA-ICP-MS data.
 

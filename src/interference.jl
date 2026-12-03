@@ -1,7 +1,7 @@
 """
-    interference_correction(dat::AbstractDataFrame, interferences::AbstractDict; bias=Dict(), blank=DataFrame())
-    interference_correction(dat::AbstractDataFrame, ion::AbstractString, interference::Interference; bias=Dict(), blank=DataFrame())
-    interference_correction(dat::AbstractDataFrame, proxy_channel::AbstractString, interference::MonoInterference; bias=Dict(), blank=DataFrame())
+    interference_correction(dat::AbstractDataFrame, interferences::AbstractDict; bias=Dict(), blk=DataFrame())
+    interference_correction(dat::AbstractDataFrame, ion::AbstractString, interference::Interference; bias=Dict(), blk=DataFrame())
+    interference_correction(dat::AbstractDataFrame, proxy_channel::AbstractString, interference::MonoInterference; bias=Dict(), blk=DataFrame())
 
 Apply interference corrections to measured data.
 

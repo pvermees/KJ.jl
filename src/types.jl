@@ -191,11 +191,14 @@ Geochronology method definition for parent-daughter isotope dating systems.
 - `P`, `D`, `d`: Pairing definitions for parent, daughter, and normalizing isotopes
 - `bias`: Calibration settings for mass bias correction
 - `standards`: Set of standard names used for fractionation correction
-- `nblank`: Polynomial order for blank fitting (default: 2)
-- `ndrift`: Polynomial order for drift correction (default: 2)
-- `ndown`: Polynomial order for downhole fractionation (default: 1)
-- `nbias`: Polynomial order for bias correction (default: 1)
+- `nblank`: Number of polynomial coefficients for the blank (default: 2)
+- `ndrift`: Number of polynomial coefficients for the drift (default: 2)
+- `ndown`: Polynomial order of the downhole fractionation, i.e. its number of
+  coefficients excluding the fixed zero intercept (default: 1)
+- `nbias`: Number of polynomial coefficients for the bias (default: 1)
 - `PAcutoff`: Cutoff for analog vs counting mode (default: Inf)
+- `fity0`: Treat the isochron intercepts (y0) of the age standards as free
+  parameters (default: false)
 """
 @kwdef mutable struct Gmethod <: KJmethod
     name::String = "U-Pb"
@@ -223,7 +226,7 @@ Concentration method definition for quantitative element analysis.
 - `elements`: Named tuple of elements to quantify
 - `groups`: Dictionary mapping group names to reference material names
 - `internal`: Tuple specifying internal standard (channel, concentration)
-- `nblank`: Polynomial order for blank fitting
+- `nblank`: Number of polynomial coefficients for the blank
 """
 mutable struct Cmethod <: KJmethod
     elements::NamedTuple
