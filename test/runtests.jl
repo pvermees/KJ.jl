@@ -702,7 +702,7 @@ function interference_test()
     display(p)
 end
 
-function biastest(option="all";nblank=2)
+function biastest(option="all";nblank=0)
     if option in ("all","Lu-Hf")
         method = methodtest(option="Lu-Hf")
         myrun = load(joinpath("data/Lu-Hf");format="Agilent")

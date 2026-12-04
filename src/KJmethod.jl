@@ -30,7 +30,7 @@ function get_proxy_isotope(channel::AbstractString;
 end
 
 """
-    Cmethod(run::Vector{Sample}; groups=Dict{String,String}(), internal=(nothing, nothing), nblank=2)
+    Cmethod(run::Vector{Sample}; groups=Dict{String,String}(), internal=(nothing, nothing), nblank=0)
 
 Build a concentration method from sample channels by inferring the element
 for each channel, then delegating to the typed `Cmethod` constructor.
@@ -38,7 +38,7 @@ for each channel, then delegating to the typed `Cmethod` constructor.
 function Cmethod(run::Vector{Sample};
                  groups::AbstractDict=Dict{String,String}(),
                  internal::Tuple=(nothing,nothing),
-                 nblank::Int=2)
+                 nblank::Int=0)
     ch = getChannels(run)
     el = channel2element.(ch)
     elements = NamedTuple{Tuple(Symbol.(ch))}(Tuple(el))

@@ -128,7 +128,7 @@ method = Gmethod(name="Lu-Hf",
                  P=Pairing(ion="Lu176", proxy="Lu175", channel="Lu175 -> 175"),
                  D=Pairing(ion="Hf176", proxy="Hf176", channel="Hf176 -> 258"),
                  d=Pairing(ion="Hf177", proxy="Hf178", channel="Hf178 -> 260"),
-                 nblank=2,
+                 nblank=0,
                  ndrift=2,
                  ndown=1,
                  PAcutoff=1.0e7)

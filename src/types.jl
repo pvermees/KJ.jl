@@ -211,7 +211,7 @@ Geochronology method definition for parent-daughter isotope dating systems.
     d::Pairing = Pairing(ion=default_ions(name).d)
     bias::Calibration = Calibration()
     standards::Set{String} = Set(collect(keys(groups)))
-    nblank::Int = 2
+    nblank::Int = 0
     ndrift::Int = 2
     ndown::Int = 1
     nbias::Int = 1

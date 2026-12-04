@@ -19,20 +19,21 @@ end
 export blank!
 
 """
-    fitBlanks(run::Vector{Sample}; nblank=2)
+    fitBlanks(run::Vector{Sample}; nblank=0)
 
 Fit polynomial blank models to blank window data.
 
 # Arguments
 - `run`: Vector of samples
-- `nblank`: Number of polynomial coefficients to fit (default: 2, giving a
-            linear model). Negative values indicate piecewise-constant blanks.
+- `nblank`: Number of polynomial coefficients to fit 
+            (default: 0, giving piecewise-constant blank model); 
+            1 gives a linear model, 2 gives a quadratic.
 
 # Returns
 - DataFrame of polynomial coefficients for each channel
 """
 function fitBlanks(run::Vector{Sample};
-                   nblank::Int = 2)
+                   nblank::Int = 0)
     if nblank < 1
         return fitPiecewiseBlanks(run)
     else
