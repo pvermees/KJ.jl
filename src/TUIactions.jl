@@ -669,7 +669,7 @@ function TUIchooseBiasElement!(ctrl::AbstractDict,
                                response::AbstractString)
     i = parse(Int,response)
     m = ctrl["method"]
-    elements, channels = TUIgetBiasElementsChannels(m)
+    elements = TUIgetBiasElements(m)
     ctrl["cache"] = BiasCache(element = elements[i])
     return "calibration"
 end
