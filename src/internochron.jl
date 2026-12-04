@@ -7,7 +7,9 @@ Calculate internal isochron ("internochron") coordinates for a sample or run.
 For geochronology methods, this fits an isochron through the time-resolved
 data of each sample. The single-sample method returns fitted intercept
 coordinates `(x0, y0)` with their uncertainties and correlation. The run method
-converts those coordinates to age and initial-ratio coordinates.
+converts those coordinates to age and initial-ratio coordinates. The
+intercepts are strictly positive and are fitted as logarithms. Their
+uncertainties are mapped back to linear space with s[x] = x·s[log x].
 
 # Arguments
 - `run`/`samp`: Vector of samples or single sample
@@ -51,14 +53,24 @@ function internochron(samp::Sample,
     a = ACruncher(samp,method,fit)
     prior = (y0=Float64(y0),sy0=Float64(sy0))
     init = init_internochron(;prior=prior,a...)
+    # x0 and y0 are strictly positive, so they are fitted as logs
+    linit = log.(max.(abs.(init),eps()))
     # LLinternochron returns SS/2, so the prior's SS is halved as well
-    objective = (par) -> LLinternochron(par[1],par[2];a...) +
-                         y0penalty(par[2],prior)/2
-    optimum = Optim.optimize(objective,init)
-    x0hat, y0hat = Optim.minimizer(optimum)
-    H = ForwardDiff.hessian(objective,[x0hat,y0hat])
-    out = hessian2xyerr(H,[x0hat,y0hat])
-    return out
+    objective = (lpar) -> begin
+        x0, y0 = exp(lpar[1]), exp(lpar[2])
+        LLinternochron(x0,y0;a...) + y0penalty(y0,prior)/2
+    end
+    optimum = Optim.optimize(objective,linit)
+    lhat = Optim.minimizer(optimum)
+    H = ForwardDiff.hessian(objective,lhat)
+    return logxyerr2xyerr(hessian2xyerr(H,lhat))
+end
+
+# convert [log(x) s[log(x)] log(y) s[log(y)] ρ] to [x s[x] y s[y] ρ]
+function logxyerr2xyerr(lout::AbstractMatrix)
+    x = exp(lout[1])
+    y = exp(lout[3])
+    return [x x*lout[2] y y*lout[4] lout[5]]
 end
 export internochron
 
