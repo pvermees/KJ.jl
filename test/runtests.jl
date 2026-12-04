@@ -511,6 +511,25 @@ function internochrontest(show=true)
     end
 end
 
+function internochronpriortest()
+    myrun = load("data/carbonate",format="Agilent")
+    method = Gmethod(name="U-Pb",groups=Dict("WC1" => "WC1"))
+    fit = process!(myrun,method)
+    samp = myrun[5]
+    free = internochron(samp,method,fit)
+    @test free == internochron(samp,method,fit;y0=0.8,sy0=Inf)
+    y0 = free[3]
+    tight = internochron(samp,method,fit;y0=y0+0.1,sy0=1e-6)
+    @test isapprox(tight[3],y0+0.1;rtol=1e-4)
+    @test isapprox(tight[4],1e-6;rtol=0.01)
+    loose = internochron(samp,method,fit;y0=y0,sy0=1e6)
+    @test isapprox(loose[3],free[3];rtol=1e-3)
+    moderate = internochron(samp,method,fit;y0=y0,sy0=free[4])
+    @test moderate[4] < free[4]
+    tab = internochron(myrun,method,fit;y0=y0,sy0=free[4])
+    @test size(tab,1) == length(myrun)
+end
+
 function internochronUPbtest(show=true)
     myrun = load("data/carbonate",format="Agilent")
     method = Gmethod(name="U-Pb",groups=Dict("WC1" => "WC1"))
@@ -849,6 +868,7 @@ Plots.closeall()
 @testset "concentration" begin concentrationtest() end
 @testset "Lu-Hf internochron" begin internochrontest() end
 @testset "UPb internochron" begin internochronUPbtest() end
+@testset "internochron y0 prior" begin internochronpriortest() end
 @testset "concentration map" begin maptest() end
 @testset "isotope ratio map" begin map_dating_test() end
 @testset "map fail test" begin map_fail_test() end

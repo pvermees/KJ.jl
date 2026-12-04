@@ -1089,15 +1089,31 @@ function init_KJtree()
             message =
             "p: Plot\n" *
             "e: Export\n" *
+            "a: Anchor y0\n" *
             "x: Exit\n" *
             "?: Help",
             help =
             "Plot the internal isochron for a single laser spot " *
-            "or export all the spots to a .csv file.",
+            "or export all the spots to a .csv file. Optionally, " *
+            "constrain the y-intercepts (y0) of the isochrons with " *
+            "a Gaussian prior, which stabilises the fit of spots " *
+            "with little spread in their parent/daughter ratios.",
             action = Dict(
                 "p" => TUInternochronViewer!,
-                "e" => "internocsv"
+                "e" => "internocsv",
+                "a" => "internoy0"
             )
+        ),
+        "internoy0" => (
+            message =
+            "Enter the mean and standard deviation of y0 " *
+            "as y0,s[y0], or 'n' to remove the prior " *
+            "(? for help, x to exit):",
+            help =
+            "y0 is the y-intercept of the inverse isochron " *
+            "(i.e. the initial d/D ratio). The prior is applied " *
+            "to every laser spot in the session.",
+            action = TUIsetInternoY0!
         ),
         "internoview" => (
             message =

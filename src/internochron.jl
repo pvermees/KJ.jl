@@ -1,6 +1,6 @@
 """
-    internochron(run::Vector{Sample}, method::Gmethod, fit::Gfit)
-    internochron(samp::Sample, method::Gmethod, fit::Gfit)
+    internochron(run::Vector{Sample}, method::Gmethod, fit::Gfit; y0=NaN, sy0=Inf)
+    internochron(samp::Sample, method::Gmethod, fit::Gfit; y0=NaN, sy0=Inf)
 
 Calculate internal isochron ("internochron") coordinates for a sample or run.
 
@@ -13,6 +13,12 @@ converts those coordinates to age and initial-ratio coordinates.
 - `run`/`samp`: Vector of samples or single sample
 - `method`: Geochronology method definition
 - `fit`: Fitted fractionation and blank parameters
+- `y0`, `sy0`: Optional mean and standard deviation of the isochron intercept
+    y0 (i.e. the initial d/D ratio). If `sy0` is finite and positive, they
+    add a Gaussian prior on y0 to the isochron fit of every sample, in the
+    same way that the `(y0, sy0)` values of the age standards anchor their
+    intercepts in `fractionation!`. This stabilises the fit of samples with
+    little spread in P/D. Default: no prior.
 
 # Returns
 - DataFrame with sample names, age and initial-ratio estimates, uncertainties,
@@ -21,7 +27,9 @@ converts those coordinates to age and initial-ratio coordinates.
 """
 function internochron(run::Vector{Sample},
                       method::Gmethod,
-                      fit::Gfit)
+                      fit::Gfit;
+                      y0::Real=NaN,
+                      sy0::Real=Inf)
     ns = length(run)
     xlab = "x0"
     ylab = "y0"
@@ -30,21 +38,26 @@ function internochron(run::Vector{Sample},
     for i in 1:ns
         samp = run[i]
         out[i,:name] = samp.sname
-        out[i,2:end] = internochron(samp,method,fit)
+        out[i,2:end] = internochron(samp,method,fit;y0=y0,sy0=sy0)
     end
     return x0y02t(out,method)
 end
 
 function internochron(samp::Sample,
                       method::Gmethod,
-                      fit::Gfit)
+                      fit::Gfit;
+                      y0::Real=NaN,
+                      sy0::Real=Inf)
     a = ACruncher(samp,method,fit)
-    init = init_internochron(;a...)
-    objective = (par) -> LLinternochron(par[1],par[2];a...)
-    fit = Optim.optimize(objective,init)
-    x0, y0 = Optim.minimizer(fit)
-    H = ForwardDiff.hessian(objective,[x0,y0])
-    out = hessian2xyerr(H,[x0,y0])
+    prior = (y0=Float64(y0),sy0=Float64(sy0))
+    init = init_internochron(;prior=prior,a...)
+    # LLinternochron returns SS/2, so the prior's SS is halved as well
+    objective = (par) -> LLinternochron(par[1],par[2];a...) +
+                         y0penalty(par[2],prior)/2
+    optimum = Optim.optimize(objective,init)
+    x0hat, y0hat = Optim.minimizer(optimum)
+    H = ForwardDiff.hessian(objective,[x0hat,y0hat])
+    out = hessian2xyerr(H,[x0hat,y0hat])
     return out
 end
 export internochron
@@ -52,6 +65,7 @@ export internochron
 function init_internochron(;Phat::Vector{Float64},
                             Dhat::Vector{Float64},
                             dhat::Vector{Float64},
+                            prior::NamedTuple=(y0=NaN,sy0=Inf),
                             other...)
     minx = minimum(Phat./Dhat)
     maxx = maximum(Phat./Dhat)
@@ -59,6 +73,9 @@ function init_internochron(;Phat::Vector{Float64},
     maxy = maximum(dhat./Dhat)
     slope = (maxy-miny)/(maxx-minx)
     y0i = maxy+slope*minx
+    if isfinite(prior.y0) && prior.sy0 > 0 && isfinite(prior.sy0)
+        y0i = prior.y0
+    end
     x0i = y0i/slope
     return [x0i,y0i]
 end

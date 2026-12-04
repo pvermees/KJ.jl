@@ -146,7 +146,7 @@ Convert raw signal intensities to corrected atomic abundances. Applies all corre
 Calculate weighted mean isotope ratios for samples. For geochronology methods, returns P/D and d/D ratios with uncertainties and correlations. Uses a maximum likelihood approach to optimally combine time-resolved measurements while accounting for covariances.
 
 #### `internochron`
-Calculate internal isochron coordinates (x₀, y₀) by fitting an isochron through the time-resolved atomic abundances of individual samples. Returns intercept values with uncertainties, which can be used to correct for initial daughter isotope ratios without assuming a common value.
+Calculate internal isochron coordinates (x₀, y₀) by fitting an isochron through the time-resolved atomic abundances of individual samples. Returns intercept values with uncertainties, which can be used to correct for initial daughter isotope ratios without assuming a common value. Optional keyword arguments `y0` and `sy0` add a Gaussian prior on the intercept, analogous to the `(y0, sy0)` anchor of the age standards in `fractionation!`.
 
 ### Export and Visualization
 

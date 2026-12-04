@@ -216,7 +216,7 @@ Geochronology method definition for parent-daughter isotope dating systems.
     ndown::Int = 1
     nbias::Int = 1
     PAcutoff::Float64 = Inf
-    fity0::Bool = false
+    fity0::Bool = true
 end
 export Gmethod
 
