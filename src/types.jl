@@ -69,11 +69,14 @@ Calibration settings for mass bias correction.
 - `num`: Named tuple with numerator isotope (ion, channel)
 - `den`: Named tuple with denominator isotope (ion, channel)
 - `standards`: Set of reference material names used for calibration
+- `mass_shift`: Offset between the measured and atomic masses of `num` and
+  `den`, e.g. 82 for Hf178 measured at mass 260 (default: 0)
 """
 @kwdef mutable struct Calibration
     num::NamedTuple{(:ion,:channel),Tuple{String,String}} = (ion="",channel="")
     den::NamedTuple{(:ion,:channel),Tuple{String,String}} = (ion="",channel="")
     standards::Set{String} = Set{String}()
+    mass_shift::Int = 0
 end
 export Calibration
 
@@ -208,12 +211,12 @@ Geochronology method definition for parent-daughter isotope dating systems.
     d::Pairing = Pairing(ion=default_ions(name).d)
     bias::Calibration = Calibration()
     standards::Set{String} = Set(collect(keys(groups)))
-    nblank::Int = 2
+    nblank::Int = 0
     ndrift::Int = 2
     ndown::Int = 1
     nbias::Int = 1
     PAcutoff::Float64 = Inf
-    fity0::Bool = false
+    fity0::Bool = true
 end
 export Gmethod
 
@@ -255,11 +258,13 @@ Mass bias correction parameters for isotope ratios.
 # Fields
 - `mass_num`: Atomic mass of numerator isotope
 - `mass_den`: Atomic mass of denominator isotope
+- `mass_shift`: Offset between measured and atomic masses
 - `par`: Vector of polynomial coefficients for bias correction
 """
 mutable struct Bias <: AbstractBias
     mass_num::Int
     mass_den::Int
+    mass_shift::Int
     par::Vector{Float64}
 end
 

@@ -6,5 +6,5 @@ nblocks = 1
 elements = (Cl35 = "Cl", Ca43 = "Ca", Y89 = "Y", Pb206 = "Pb", Pb207 = "Pb", Pb208 = "Pb", Th232 = "Th", U235 = "U", U238 = "U")
 groups = Dict("GLASS" => "NIST612")
 internal = ("Ca43", 3.936e6)
-nblank = 2
+nblank = 0
 method = Cmethod(elements,groups,internal,nblank)

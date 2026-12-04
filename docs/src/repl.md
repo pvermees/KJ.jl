@@ -277,6 +277,12 @@ isochron = internochron(LuHf_run, LuHf_method, LuHf_fit)
 CSV.write("output/isochron.csv", isochron)
 ```
 
+If the y-intercepts are poorly constrained (e.g., for spots with little spread
+in Lu/Hf), they can be anchored to a prior mean and standard deviation:
+```julia
+isochron = internochron(LuHf_run, LuHf_method, LuHf_fit; y0=3.53, sy0=0.05)
+```
+
 ## Exporting to IsoplotR
 
 Export the U-Pb results for use in [IsoplotR](https://isoplotr.es.ucl.ac.uk):

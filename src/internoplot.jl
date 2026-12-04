@@ -17,7 +17,7 @@ function add_concordia_line!(p::Plots.Plot)
 end
 
 """
-    internoplot(samp::Sample, method::Gmethod, fit::Gfit; legend=false, nsigma=2, title=..., titlefontsize=10, plot_options...)
+    internoplot(samp::Sample, method::Gmethod, fit::Gfit; legend=false, nsigma=2, title=..., titlefontsize=10, y0prior=NaN, sy0prior=Inf, plot_options...)
 
 Create an isochron plot for internal isochron data from a single sample.
 
@@ -29,6 +29,8 @@ Create an isochron plot for internal isochron data from a single sample.
 - `nsigma`: Number of standard deviations for error envelope (default: 2)
 - `title`: Plot title
 - `titlefontsize`: Font size for title (default: 10)
+- `y0prior`, `sy0prior`: Optional mean and standard deviation of a Gaussian
+  prior on the isochron intercept, passed to `internochron` as `y0`, `sy0`
 - `plot_options...`: Additional plotting options
 
 # Returns
@@ -41,9 +43,12 @@ function internoplot(samp::Sample,
                      nsigma::Integer = 2,
                      title = samp.sname*" ["*samp.group*"]",
                      titlefontsize::Integer=10,
+                     y0prior::Real=NaN,
+                     sy0prior::Real=Inf,
                      plot_options...)
     a = atomic(samp,method,fit)
-    x0, sx0, y0, sy0, rx0y0 = internochron(samp,method,fit)
+    x0, sx0, y0, sy0, rx0y0 = internochron(samp,method,fit;
+                                           y0=y0prior,sy0=sy0prior)
     E = [ [sx0^2 rx0y0*sx0*sy0 ]
           [rx0y0*sx0*sy0 sy0^2 ] ]
     xlab = method.P.ion * "/" * method.D.ion

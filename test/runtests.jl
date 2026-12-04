@@ -123,7 +123,7 @@ function methodtest(;option="all")
                          D=Pairing(ion="Hf176",channel="Hf176 -> 258"),
                          d=Pairing(ion="Hf177",proxy="Hf178",channel="Hf178 -> 260"),
                          standards=Set(["hogsbo"]))
-        Calibration!(method;standards=Set(["NIST612p"]))
+        Calibration!(method;standards=Set(["NIST612p"]),mass_shift=82)
         method.D.interferences["Lu176"] = Interference(proxy="Lu175",channel="Lu175 -> 257")
 
         @test method.D.proxy == "Hf176"
@@ -139,10 +139,11 @@ function methodtest(;option="all")
                          D=Pairing(ion="Os187",channel="Os187 -> 251"),
                          d=Pairing(ion="Os188",proxy="Os189",channel="Os189 -> 253"),
                          standards=Set(["Qmoly"]))
-        Calibration!(method;standards=Set(["Nis3"]))
+        Calibration!(method;standards=Set(["Nis3"]),mass_shift=64)
         Re_bias = Calibration(num=(ion="Re187",channel="Os187 -> 251"),
                               den=(ion="Re185",channel="Re185 -> 249"),
-                              standards=Set(["Nist_massbias"]))
+                              standards=Set(["Nist_massbias"]),
+                              mass_shift=64)
         method.P.interferences["Tm169 -> 185"] = MonoInterference(metal="Lu175 -> 191",
                                                                   oxide="Ir191 -> 191",
                                                                   standards=Set(["Nist_REEint"]))
@@ -510,6 +511,25 @@ function internochrontest(show=true)
     end
 end
 
+function internochronpriortest()
+    myrun = load("data/carbonate",format="Agilent")
+    method = Gmethod(name="U-Pb",groups=Dict("WC1" => "WC1"))
+    fit = process!(myrun,method)
+    samp = myrun[5]
+    free = internochron(samp,method,fit)
+    @test free == internochron(samp,method,fit;y0=0.8,sy0=Inf)
+    y0 = free[3]
+    tight = internochron(samp,method,fit;y0=y0+0.1,sy0=1e-6)
+    @test isapprox(tight[3],y0+0.1;rtol=1e-4)
+    @test isapprox(tight[4],1e-6;rtol=0.01)
+    loose = internochron(samp,method,fit;y0=y0,sy0=1e6)
+    @test isapprox(loose[3],free[3];rtol=1e-3)
+    moderate = internochron(samp,method,fit;y0=y0,sy0=free[4])
+    @test moderate[4] < free[4]
+    tab = internochron(myrun,method,fit;y0=y0,sy0=free[4])
+    @test size(tab,1) == length(myrun)
+end
+
 function internochronUPbtest(show=true)
     myrun = load("data/carbonate",format="Agilent")
     method = Gmethod(name="U-Pb",groups=Dict("WC1" => "WC1"))
@@ -701,7 +721,7 @@ function interference_test()
     display(p)
 end
 
-function biastest(option="all";nblank=2)
+function biastest(option="all";nblank=0)
     if option in ("all","Lu-Hf")
         method = methodtest(option="Lu-Hf")
         myrun = load(joinpath("data/Lu-Hf");format="Agilent")
@@ -848,6 +868,7 @@ Plots.closeall()
 @testset "concentration" begin concentrationtest() end
 @testset "Lu-Hf internochron" begin internochrontest() end
 @testset "UPb internochron" begin internochronUPbtest() end
+@testset "internochron y0 prior" begin internochronpriortest() end
 @testset "concentration map" begin maptest() end
 @testset "isotope ratio map" begin map_dating_test() end
 @testset "map fail test" begin map_fail_test() end

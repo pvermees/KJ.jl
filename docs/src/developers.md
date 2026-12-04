@@ -23,7 +23,7 @@ Abstract base type for interference correction specifications. Concrete subtypes
 - **`MonoInterference`**: Mono-isotopic rare earth element oxide interference correction with metal channel, oxide channel, and reference material standards
 
 ### `Calibration`
-Settings for mass bias correction. Specifies numerator and denominator isotopes (with ion and channel names) and the set of reference materials used for calibration.
+Settings for mass bias correction. Specifies numerator and denominator isotopes (with ion and channel names), the set of reference materials used for calibration, and the mass shift between the measured and atomic masses (e.g. 82 for Hf178 measured at mass 260; default 0).
 
 ### `AbstractRefmat`
 Abstract base type for reference material definitions. Concrete subtypes include:
@@ -42,7 +42,7 @@ Abstract base type for anchor point definitions in isotope ratio space. Anchor p
 ### `AbstractBias`
 Abstract base type for mass bias correction parameters. Concrete subtypes include:
 
-- **`Bias`**: Standard isotope ratio bias with numerator mass, denominator mass, and polynomial correction coefficients
+- **`Bias`**: Standard isotope ratio bias with numerator mass, denominator mass, mass shift, and polynomial correction coefficients
 - **`MonoBias`**: Bias-like correction for mono-isotopic interference corrections 
 
 ### `KJfit`
@@ -146,7 +146,7 @@ Convert raw signal intensities to corrected atomic abundances. Applies all corre
 Calculate weighted mean isotope ratios for samples. For geochronology methods, returns P/D and d/D ratios with uncertainties and correlations. Uses a maximum likelihood approach to optimally combine time-resolved measurements while accounting for covariances.
 
 #### `internochron`
-Calculate internal isochron coordinates (x₀, y₀) by fitting an isochron through the time-resolved atomic abundances of individual samples. Returns intercept values with uncertainties, which can be used to correct for initial daughter isotope ratios without assuming a common value.
+Calculate internal isochron coordinates (x₀, y₀) by fitting an isochron through the time-resolved atomic abundances of individual samples. Returns intercept values with uncertainties, which can be used to correct for initial daughter isotope ratios without assuming a common value. Optional keyword arguments `y0` and `sy0` add a Gaussian prior on the intercept, analogous to the `(y0, sy0)` anchor of the age standards in `fractionation!`.
 
 ### Export and Visualization
 

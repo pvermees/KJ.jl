@@ -58,10 +58,11 @@ function fit_bias(run::Vector{Sample},
     end
     init = [init_bias(cruncher_groups;bd=bd);
             zeros(m.nbias-1)]
-    objective = (par) -> SS(par,mass_num,mass_den,bd,cruncher_groups)
+    s = c.mass_shift
+    objective = (par) -> SS(par,mass_num,mass_den,s,bd,cruncher_groups)
     optimum = Optim.optimize(objective,init)
     fit = Optim.minimizer(optimum)
-    return Bias(mass_num,mass_den,fit)
+    return Bias(mass_num,mass_den,s,fit)
 end
 export fit_bias
 
@@ -135,7 +136,8 @@ function bias_correction(bias::Bias,
                          mass_den::Int;
                          t::AbstractVector,
                          other...)
-    beta = log(mass_num/mass_den)/log(bias.mass_num/bias.mass_den)
+    s = bias.mass_shift
+    beta = log((mass_num+s)/(mass_den+s))/log((bias.mass_num+s)/(bias.mass_den+s))
     return polyFac(bias.par,t).^beta
 end
 function bias_correction(bias::Bias,

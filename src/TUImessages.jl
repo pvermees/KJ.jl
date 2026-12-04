@@ -276,27 +276,25 @@ end
 
 function TUIchooseBiasElementMessage(ctrl::AbstractDict) 
     m = ctrl["method"]
-    elements, channels = TUIgetBiasElementsChannels(m)
+    elements = TUIgetBiasElements(m)
     msg = "Choose the element for which you want to fit a mass bias correction :\n"
     for i in eachindex(elements)
-        msg *= string(i) * ". " * elements[i] * " (" * channels[i] * ")\n"
+        msg *= string(i) * ". " * elements[i] * "\n"
     end
     msg *= "x: Exit\n" * "?: Help"
     return msg
 end
 
-function TUIgetBiasElementsChannels(m::Gmethod)
+function TUIgetBiasElements(m::Gmethod)
     elements = [channel2element(m.D.proxy)]
-    channels = [m.D.channel]
     for pairing in (m.P,m.D,m.d)
         for (key,interference) in pairing.interferences
             if interference isa Interference
                 push!(elements,channel2element(key))
-                push!(channels,interference.channel)
             end
         end
     end
-    return elements, channels
+    return elements
 end
 
 function TUIcalibrationMessage(ctrl::AbstractDict)

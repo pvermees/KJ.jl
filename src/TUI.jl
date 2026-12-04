@@ -475,6 +475,20 @@ function init_KJtree()
             "a reference material in which the ratio of the two selected isotopes is known.",
             action = TUIcalibration!
         ),
+        "massShift" => (
+            message =
+            "Enter the mass shift between the measured and atomic masses " *
+            "(e.g. 82 for Hf178 -> 260; 0 if measured on mass) " *
+            "(? for help, x to exit):",
+            help =
+            "In reaction cell mode, ions may be measured as reaction products " *
+            "at a different mass than their atomic mass. For example, Hf178 " *
+            "may be measured at mass 260, i.e. with a mass shift of 82. The " *
+            "mass shift is assumed to be the same for the numerator and " *
+            "denominator, and is used to extrapolate the mass bias to other " *
+            "isotopes. Enter 0 if the isotopes are measured on mass.",
+            action = TUIsetMassShift!
+        ),
         "biasStandards" => (
             message = TUIchooseBiasStandardMessage,
             help =
@@ -1075,15 +1089,31 @@ function init_KJtree()
             message =
             "p: Plot\n" *
             "e: Export\n" *
+            "a: Anchor y0\n" *
             "x: Exit\n" *
             "?: Help",
             help =
             "Plot the internal isochron for a single laser spot " *
-            "or export all the spots to a .csv file.",
+            "or export all the spots to a .csv file. Optionally, " *
+            "constrain the y-intercepts (y0) of the isochrons with " *
+            "a Gaussian prior, which stabilises the fit of spots " *
+            "with little spread in their parent/daughter ratios.",
             action = Dict(
                 "p" => TUInternochronViewer!,
-                "e" => "internocsv"
+                "e" => "internocsv",
+                "a" => "internoy0"
             )
+        ),
+        "internoy0" => (
+            message =
+            "Enter the mean and standard deviation of y0 " *
+            "as y0,s[y0], or 'n' to remove the prior " *
+            "(? for help, x to exit):",
+            help =
+            "y0 is the y-intercept of the inverse isochron " *
+            "(i.e. the initial d/D ratio). The prior is applied " *
+            "to every laser spot in the session.",
+            action = TUIsetInternoY0!
         ),
         "internoview" => (
             message =

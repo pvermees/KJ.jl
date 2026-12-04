@@ -27,6 +27,7 @@ function TUIinit()
         "mapcolumn" => 2,
         "clims" => (),
         "log" => false,
+        "y0prior" => (y0=NaN,sy0=Inf),
         "cache" => nothing
     )
 end
@@ -614,6 +615,7 @@ function TUIprintBias(ctrl::AbstractDict,
                       calibration::Calibration)
     msg = "num = " * calibration.num.ion * " (" * calibration.num.channel * ")"
     msg *= "; den = " * calibration.den.ion * " (" * calibration.den.channel * ")"
+    msg *= "; mass shift = " * string(calibration.mass_shift)
     for standard in calibration.standards
         msg *= "; prefix = " * standard
         msg *= "; standard = " * ctrl["method"].groups[standard] * "\n"
@@ -667,7 +669,7 @@ function TUIchooseBiasElement!(ctrl::AbstractDict,
                                response::AbstractString)
     i = parse(Int,response)
     m = ctrl["method"]
-    elements, channels = TUIgetBiasElementsChannels(m)
+    elements = TUIgetBiasElements(m)
     ctrl["cache"] = BiasCache(element = elements[i])
     return "calibration"
 end
@@ -689,6 +691,14 @@ function TUIcalibration!(ctrl::AbstractDict,
     bias = Calibration(num=(ion=isotopes[i1],channel=channels[i2]),
                        den=(ion=isotopes[i3],channel=channels[i4]))
     ctrl["cache"].bias = bias
+    return "massShift"
+end
+
+function TUIsetMassShift!(ctrl::AbstractDict,
+                          response::AbstractString)
+    shift = tryparse(Int,response)
+    ctrl["cache"].bias.mass_shift = ifelse(isnothing(shift),0,shift)
+    pop!(ctrl["chain"]) # replace "massShift" with the next step instead of nesting
     return TUIbiasStandardDispatch(ctrl)
 end
 
@@ -1067,7 +1077,8 @@ end
 function TUIcalibration2template(calibration::Calibration)
     out  = "Calibration(num=" * string(calibration.num)
     out *= ", den=" * string(calibration.den) 
-    out *= ", standards=" * string(calibration.standards) * ")"
+    out *= ", standards=" * string(calibration.standards)
+    out *= ", mass_shift=" * string(calibration.mass_shift) * ")"
     return out
 end
 
@@ -1232,15 +1243,46 @@ end
 
 function TUInternochron(ctrl::AbstractDict)
     samp = ctrl["run"][ctrl["i"]]
+    prior = ctrl["y0prior"]
     p = internoplot(samp,ctrl["method"],ctrl["fit"];
+                    y0prior=prior.y0,sy0prior=prior.sy0,
                     title = string(ctrl["i"])*". "*samp.sname*" ["*samp.group*"]")
     display(p)
     return nothing
 end
 
+function TUIsetInternoY0!(ctrl::AbstractDict,
+                          response::AbstractString)
+    if strip(response) == "n"
+        ctrl["y0prior"] = (y0=NaN,sy0=Inf)
+        println("Removed the prior on the internal isochron intercepts (y0).")
+        return "x"
+    end
+    parts = split(response,',')
+    if length(parts) != 2
+        println("Please enter two comma-separated numbers: y0,s[y0]")
+        return nothing
+    end
+    y0, sy0 = tryparse.(Float64,strip.(parts))
+    if isnothing(y0) || isnothing(sy0)
+        println("Please enter two comma-separated numbers: y0,s[y0]")
+        return nothing
+    end
+    if !(sy0 > 0 && isfinite(sy0))
+        println("s[y0] must be a finite positive number.")
+        return nothing
+    end
+    ctrl["y0prior"] = (y0=y0,sy0=sy0)
+    println("The internal isochron intercepts (y0) will be anchored to " *
+            string(y0) * " ± " * string(sy0) * " (1σ).")
+    return "x"
+end
+
 function internochron2csv(ctrl::AbstractDict,
                           fname::AbstractString)
-    tab = internochron(ctrl["run"],ctrl["method"],ctrl["fit"])
+    prior = ctrl["y0prior"]
+    tab = internochron(ctrl["run"],ctrl["method"],ctrl["fit"];
+                       y0=prior.y0,sy0=prior.sy0)
     CSV.write(fname,tab)
     return "xx"
 end

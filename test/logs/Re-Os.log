@@ -30,11 +30,13 @@ top,b
 bias,a
 chooseBiasElement,1
 calibration,"(5,12),(3,10)"
+massShift,64
 biasStandards,2
 addStandardGroup,p
 addStandardsByPrefix,Nis3
 chooseBiasElement,2
 calibration,"(2,10),(1,8)"
+massShift,64
 glass,a
 chooseGlass,1
 addGlassGroup,p

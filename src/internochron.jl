@@ -1,18 +1,26 @@
 """
-    internochron(run::Vector{Sample}, method::Gmethod, fit::Gfit)
-    internochron(samp::Sample, method::Gmethod, fit::Gfit)
+    internochron(run::Vector{Sample}, method::Gmethod, fit::Gfit; y0=NaN, sy0=Inf)
+    internochron(samp::Sample, method::Gmethod, fit::Gfit; y0=NaN, sy0=Inf)
 
 Calculate internal isochron ("internochron") coordinates for a sample or run.
 
 For geochronology methods, this fits an isochron through the time-resolved
 data of each sample. The single-sample method returns fitted intercept
 coordinates `(x0, y0)` with their uncertainties and correlation. The run method
-converts those coordinates to age and initial-ratio coordinates.
+converts those coordinates to age and initial-ratio coordinates. The
+intercepts are strictly positive and are fitted as logarithms. Their
+uncertainties are mapped back to linear space with s[x] = x·s[log x].
 
 # Arguments
 - `run`/`samp`: Vector of samples or single sample
 - `method`: Geochronology method definition
 - `fit`: Fitted fractionation and blank parameters
+- `y0`, `sy0`: Optional mean and standard deviation of the isochron intercept
+    y0 (i.e. the initial d/D ratio). If `sy0` is finite and positive, they
+    add a Gaussian prior on y0 to the isochron fit of every sample, in the
+    same way that the `(y0, sy0)` values of the age standards anchor their
+    intercepts in `fractionation!`. This stabilises the fit of samples with
+    little spread in P/D. Default: no prior.
 
 # Returns
 - DataFrame with sample names, age and initial-ratio estimates, uncertainties,
@@ -21,7 +29,9 @@ converts those coordinates to age and initial-ratio coordinates.
 """
 function internochron(run::Vector{Sample},
                       method::Gmethod,
-                      fit::Gfit)
+                      fit::Gfit;
+                      y0::Real=NaN,
+                      sy0::Real=Inf)
     ns = length(run)
     xlab = "x0"
     ylab = "y0"
@@ -30,28 +40,44 @@ function internochron(run::Vector{Sample},
     for i in 1:ns
         samp = run[i]
         out[i,:name] = samp.sname
-        out[i,2:end] = internochron(samp,method,fit)
+        out[i,2:end] = internochron(samp,method,fit;y0=y0,sy0=sy0)
     end
     return x0y02t(out,method)
 end
 
 function internochron(samp::Sample,
                       method::Gmethod,
-                      fit::Gfit)
+                      fit::Gfit;
+                      y0::Real=NaN,
+                      sy0::Real=Inf)
     a = ACruncher(samp,method,fit)
-    init = init_internochron(;a...)
-    objective = (par) -> LLinternochron(par[1],par[2];a...)
-    fit = Optim.optimize(objective,init)
-    x0, y0 = Optim.minimizer(fit)
-    H = ForwardDiff.hessian(objective,[x0,y0])
-    out = hessian2xyerr(H,[x0,y0])
-    return out
+    prior = (y0=Float64(y0),sy0=Float64(sy0))
+    init = init_internochron(;prior=prior,a...)
+    # x0 and y0 are strictly positive, so they are fitted as logs
+    linit = log.(max.(abs.(init),eps()))
+    # LLinternochron returns SS/2, so the prior's SS is halved as well
+    objective = (lpar) -> begin
+        x0, y0 = exp(lpar[1]), exp(lpar[2])
+        LLinternochron(x0,y0;a...) + y0penalty(y0,prior)/2
+    end
+    optimum = Optim.optimize(objective,linit)
+    lhat = Optim.minimizer(optimum)
+    H = ForwardDiff.hessian(objective,lhat)
+    return logxyerr2xyerr(hessian2xyerr(H,lhat))
+end
+
+# convert [log(x) s[log(x)] log(y) s[log(y)] ρ] to [x s[x] y s[y] ρ]
+function logxyerr2xyerr(lout::AbstractMatrix)
+    x = exp(lout[1])
+    y = exp(lout[3])
+    return [x x*lout[2] y y*lout[4] lout[5]]
 end
 export internochron
 
 function init_internochron(;Phat::Vector{Float64},
                             Dhat::Vector{Float64},
                             dhat::Vector{Float64},
+                            prior::NamedTuple=(y0=NaN,sy0=Inf),
                             other...)
     minx = minimum(Phat./Dhat)
     maxx = maximum(Phat./Dhat)
@@ -59,6 +85,9 @@ function init_internochron(;Phat::Vector{Float64},
     maxy = maximum(dhat./Dhat)
     slope = (maxy-miny)/(maxx-minx)
     y0i = maxy+slope*minx
+    if isfinite(prior.y0) && prior.sy0 > 0 && isfinite(prior.sy0)
+        y0i = prior.y0
+    end
     x0i = y0i/slope
     return [x0i,y0i]
 end
@@ -83,9 +112,7 @@ end
 
 function x0y02t(x0y0::AbstractDataFrame,
                 method::Gmethod)
-    xlab = "t(" * method.D.channel * "/" * method.P.channel * ")" 
-    ylab = "(" * method.d.channel * "/" * method.D.channel * ")₀"
-    column_names = ["name", xlab, "s[" * xlab * "]", ylab, "s[" * ylab * "]", "ρ"]
+    column_names = ["name", "t", "s[t]" , "y₀", "s[y₀]", "ρ"]
     out = DataFrame(x0y0,column_names)
     for (i,row) in enumerate(eachrow(x0y0))
         sx0y0 = row["rho"]*row["s[x0]"]*row["s[y0]"]
