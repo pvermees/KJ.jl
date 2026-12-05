@@ -94,11 +94,11 @@ function load(dfile::AbstractString,
     try
         timestamps = CSV.read(tfile, DataFrame;
                               types=Dict(:Timestamp=>String))
-        patch_time!(timestamps)
+        parse_timestamps!(timestamps;day_first=day_first)
     catch e
         @warn "Failed to read file $tfile"
     end
-    run = parser_main(dat,timestamps;day_first=day_first)
+    run = parser_main(dat,timestamps)
     check_for_duplicate_snames!(run)
     return run
 end
@@ -130,9 +130,9 @@ function check_for_duplicate_snames!(run::Vector{Sample})
     end
 end
 
-function patch_time!(timestamps::AbstractDataFrame)
+function parse_timestamps!(timestamps::AbstractDataFrame;
+                           day_first::Bool=false)
     if count(':',timestamps.Timestamp[1]) == 1
-        timestamps.Timestamp = String.(timestamps.Timestamp)
         YYMMDD = string(today())
         H = 0
         min = 0
@@ -145,6 +145,8 @@ function patch_time!(timestamps::AbstractDataFrame)
             timestamps.Timestamp[i] = YYMMDD * " " * string(H) * ":" * timestamps.Timestamp[i]
         end
     end
+    timestamps.Timestamp = automatic_datetime.(timestamps.Timestamp;
+                                               day_first=day_first)
 end
 
 function readFile(fname::AbstractString;
@@ -218,9 +220,7 @@ function readThermoFisher(fname::AbstractString,
     header = length(lines)
     skipto = header + 2
     footerskip = 0
-
     return sname, datetime, header, skipto, footerskip
-
 end
 
 function readFIN(fname::AbstractString,
@@ -238,7 +238,6 @@ function readFIN(fname::AbstractString,
     skipto = header+1
     footerskip = 0
     return sname, datetime, header, skipto, footerskip
-
 end
 
 function io_df2sample(df::AbstractDataFrame,

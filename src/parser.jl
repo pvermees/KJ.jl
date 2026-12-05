@@ -1,10 +1,8 @@
 function parser_main(ICP_data::AbstractDataFrame,
-                     timestamps::AbstractDataFrame;
-                     day_first::Bool=false)
-    lag, sweep = parser_lag_sweep(ICP_data,timestamps;day_first=day_first)
+                     timestamps::AbstractDataFrame)
+    lag, sweep = parser_lag_sweep(ICP_data,timestamps)
     LA_start_of_spot_indices = findall(.!ismissing.(timestamps[:,3])) # SubPoint
-    LA_times = time_difference.(timestamps[1,1],timestamps[:,1];
-                                day_first=day_first)
+    LA_times = time_difference.(timestamps[1,1],timestamps[:,1])
     nspot = length(LA_start_of_spot_indices)
     run = Vector{Sample}(undef,nspot)
     for i in eachindex(run)
@@ -16,21 +14,18 @@ function parser_main(ICP_data::AbstractDataFrame,
         ICP_end_of_spot_index = parser_LAtime2ICPindex(LA_end_of_spot_time,lag,sweep)
         selected_ICP_data = ICP_data[ICP_start_of_blank_index:ICP_end_of_spot_index,:]
         selected_timestamps = timestamps[LA_start_of_blank_index:LA_end_of_spot_index,:]
-        run[i] = parser_df2sample(selected_ICP_data,selected_timestamps;
-                                  day_first=day_first)
+        run[i] = parser_df2sample(selected_ICP_data,selected_timestamps)
     end
     return run
 end
 
 function parser_df2sample(selected_ICP_data::AbstractDataFrame,
-                          selected_timestamps::AbstractDataFrame;
-                          day_first::Bool=false)
+                          selected_timestamps::AbstractDataFrame)
     sname = first(skipmissing(selected_timestamps[:,5])) # Comment
-    datetime = automatic_datetime(selected_timestamps[1,1];day_first=day_first)
+    datetime = selected_timestamps[1,1]
     LA_on_off_indices = parser_on_off_indices(selected_timestamps)
     LA_on_off_times = time_difference.(selected_timestamps[1,1],
-                                       selected_timestamps[LA_on_off_indices,1];
-                                       day_first=day_first)
+                                       selected_timestamps[LA_on_off_indices,1])
     x = selected_timestamps[LA_on_off_indices,6] # X(um)
     y = selected_timestamps[LA_on_off_indices,7] # Y(um)
     dat = selected_ICP_data
@@ -95,16 +90,13 @@ function parser_swin(i_on_off::AbstractVector,
 end
 
 function parser_lag_sweep(ICPdata::AbstractDataFrame,
-                          timestamps::AbstractDataFrame;
-                          day_first::Bool=false)
+                          timestamps::AbstractDataFrame)
     ICPtime = ICPdata[:,1]
     ICPsig = ICPdata[:,2:end]
     totsig = vec(sum(Matrix(ICPsig),dims=2))
     sweep = parser_sweep(ICPtime)
-    ion, ioff = parser_interpolated_on_off_indices(timestamps,sweep;
-                                                   day_first=day_first)
-    lower, upper = parser_lag_search_range(timestamps,totsig,ICPtime;
-                                           day_first=day_first)
+    ion, ioff = parser_interpolated_on_off_indices(timestamps,sweep)
+    lower, upper = parser_lag_search_range(timestamps,ICPtime)
     misfit = parser_lag_misfit(lower,upper,ion,ioff,totsig)
     lag = argmax(misfit)
     return lag, sweep
@@ -128,11 +120,9 @@ function parser_on_off_indices(timestamps)
     return (cumsum(rle(timestamps[:,11])[2]).+1)[1:end-1] # Laser State
 end
 
-function parser_interpolated_on_off_indices(timestamps,sweep;
-                                            day_first::Bool=false)
+function parser_interpolated_on_off_indices(timestamps,sweep)
     onoff = parser_on_off_indices(timestamps)
-    LAtime = time_difference.(timestamps[1,1],timestamps[onoff,1];
-                              day_first=day_first)
+    LAtime = time_difference.(timestamps[1,1],timestamps[onoff,1])
     start = ceil.(Int,LAtime[1:2:end-1]/sweep)
     stop = floor.(Int,LAtime[2:2:end]/sweep)
     on_intervals = map((s, e) -> (s+1):(e), start, stop)
@@ -162,12 +152,9 @@ function parser_sweep(ICPtime::AbstractVector)
 end
 
 function parser_lag_search_range(timestamps::AbstractDataFrame,
-                                 totsig::AbstractVector,
-                                 ICPtime::AbstractVector;
-                                 day_first::Bool=false)
+                                 ICPtime::AbstractVector)
     sweep = parser_sweep(ICPtime)
-    LAduration = time_difference(timestamps[1,1],timestamps[end,1];
-                                 day_first=day_first)
+    LAduration = time_difference(timestamps[1,1],timestamps[end,1])
     ICPduration = parser_ICPduration(ICPtime)
     if LAduration > ICPduration
         @warn "The laser session is longer than the ICP-MS session!"
