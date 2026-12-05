@@ -1,6 +1,6 @@
 """
-    load(dname::AbstractString; format="Agilent", head2name=true, normalizenames=false, nblocks=1, absolute_buffer=2.0, relative_buffer=0.1)
-    load(dfile::AbstractString, tfile::AbstractString; format="Agilent")
+    load(dname::AbstractString; format="Agilent", head2name=true, normalizenames=false, day_first=false, nblocks=1, absolute_buffer=2.0, relative_buffer=0.1)
+    load(dfile::AbstractString, tfile::AbstractString; format="Agilent", day_first=false)
 
 Load LA-ICP-MS data from files.
 
@@ -17,6 +17,10 @@ samples are merged into blocks (`nblocks > 1`).
 - `format`: File format - "Agilent", "ThermoFisher", or "FIN2" (default: "Agilent")
 - `head2name`: Use file header for sample name (default: true)
 - `normalizenames`: Normalise the column names of input data (e.g. "Sr86 -> 103" becomes :Sr86_103) (default: false)
+- `day_first`: Read ambiguous numerical dates such as 06/07/2026 as
+  day/month/year rather than month/day/year (default: false). Dates whose
+  first field exceeds 12, or that start with a four-digit year, are always
+  parsed unambiguously.
 - `nblocks`: Number of consecutive samples merged into each block (default: 1, no merging)
 - `absolute_buffer`: Absolute time buffer for automatic window selection (default: 2.0 seconds)
 - `relative_buffer`: Relative time buffer for automatic window selection (default: 0.1)
@@ -28,6 +32,7 @@ function load(dname::AbstractString;
               format::AbstractString="Agilent",
               head2name::Bool=true,
               normalizenames::Bool=false,
+              day_first::Bool=false,
               nblocks::Int=1,
               absolute_buffer::AbstractFloat=2.0,
               relative_buffer::AbstractFloat=0.1)
@@ -42,7 +47,8 @@ function load(dname::AbstractString;
                 samp = readFile(pname;
                                 format=format,
                                 head2name=head2name,
-                                normalizenames=normalizenames)
+                                normalizenames=normalizenames,
+                                day_first=day_first)
                 push!(samples,samp)
                 push!(datetimes,samp.datetime)
             catch e
@@ -75,18 +81,20 @@ end
 
 function load(dfile::AbstractString,
               tfile::AbstractString;
-              format::AbstractString="Agilent")
+              format::AbstractString="Agilent",
+              day_first::Bool=false)
     dat = timestamps = DataFrame()
     try
-        dat = readDat(dfile,format,false)[1]
+        dat = readDat(dfile,format,false;day_first=day_first)[1]
         dat.outlier = falses(size(dat,1))
         dat.t = dat[:,1] ./ dat[end,1]
     catch e
         @warn "Failed to read file $dfile"
     end
     try
-        timestamps = CSV.read(tfile, DataFrame)
-        patch_time!(timestamps)
+        timestamps = CSV.read(tfile, DataFrame;
+                              types=Dict(:Timestamp=>String))
+        parse_timestamps!(timestamps;day_first=day_first)
     catch e
         @warn "Failed to read file $tfile"
     end
@@ -122,9 +130,9 @@ function check_for_duplicate_snames!(run::Vector{Sample})
     end
 end
 
-function patch_time!(timestamps::AbstractDataFrame)
+function parse_timestamps!(timestamps::AbstractDataFrame;
+                           day_first::Bool=false)
     if count(':',timestamps.Timestamp[1]) == 1
-        timestamps.Timestamp = String.(timestamps.Timestamp)
         YYMMDD = string(today())
         H = 0
         min = 0
@@ -137,29 +145,34 @@ function patch_time!(timestamps::AbstractDataFrame)
             timestamps.Timestamp[i] = YYMMDD * " " * string(H) * ":" * timestamps.Timestamp[i]
         end
     end
+    timestamps.Timestamp = automatic_datetime.(timestamps.Timestamp;
+                                               day_first=day_first)
 end
 
 function readFile(fname::AbstractString;
                   format::AbstractString="Agilent",
                   head2name::Bool=true,
-                  normalizenames::Bool=false)
-    dat, sname, datetime = readDat(fname,format,head2name, normalizenames)
+                  normalizenames::Bool=false,
+                  day_first::Bool=false)
+    dat, sname, datetime = readDat(fname,format,head2name,normalizenames;
+                                   day_first=day_first)
     return io_df2sample(dat,sname,datetime)
 end
 
 function readDat(fname::AbstractString,
                  format::AbstractString="Agilent",
                  head2name::Bool=true,
-                 normalizenames::Bool=false)
+                 normalizenames::Bool=false;
+                 day_first::Bool=false)
     if contains(lowercase.(format), "agile")
         sname, datetime, header, skipto, footerskip =
-            readAgilent(fname,head2name)
+            readAgilent(fname,head2name;day_first=day_first)
     elseif contains(lowercase.(format), "fin")
         sname, datetime, header, skipto, footerskip =
             readFIN(fname,head2name)
     elseif contains(lowercase.(format), "thermo")
         sname, datetime, header, skipto, footerskip =
-            readThermoFisher(fname,head2name)
+            readThermoFisher(fname,head2name;day_first=day_first)
     else
         @error "Unknown data format: $format"
     end
@@ -178,14 +191,15 @@ function readDat(fname::AbstractString,
 end
 
 function readAgilent(fname::AbstractString,
-                     head2name::Bool=true)
+                     head2name::Bool=true;
+                     day_first::Bool=false)
     lines = split(readuntil(fname, "Time [Sec]"), "\n")
     snamestring = head2name ? lines[1] : fname
     sname = split(split(snamestring,r"[\\/]")[end],".")[1]
     datetimeline = lines[3]
     from = findfirst(":",datetimeline)[1]+2
     to = findfirst("using",datetimeline)[1]-2
-    datetime = automatic_datetime(datetimeline[from:to])
+    datetime = automatic_datetime(datetimeline[from:to];day_first=day_first)
     header = 4
     skipto = 5
     footerskip = 3
@@ -194,20 +208,19 @@ function readAgilent(fname::AbstractString,
 end
 
 function readThermoFisher(fname::AbstractString,
-                          head2name::Bool=true)
+                          head2name::Bool=true;
+                          day_first::Bool=false)
     lines = split(readuntil(fname, "Time"), "\n")
     snamestring = head2name ? split(lines[1],":")[1] : fname
     sname = split(split(snamestring,r"[\\/]")[end],".")[1]
     datetimeline = lines[1]
     from = findfirst(":",datetimeline)[1]+1
     to = findfirst(";",datetimeline)[1]-1
-    datetime = automatic_datetime(datetimeline[from:to])
+    datetime = automatic_datetime(datetimeline[from:to];day_first=day_first)
     header = length(lines)
     skipto = header + 2
     footerskip = 0
-
     return sname, datetime, header, skipto, footerskip
-
 end
 
 function readFIN(fname::AbstractString,
@@ -225,7 +238,6 @@ function readFIN(fname::AbstractString,
     skipto = header+1
     footerskip = 0
     return sname, datetime, header, skipto, footerskip
-
 end
 
 function io_df2sample(df::AbstractDataFrame,

@@ -208,7 +208,8 @@ function prefix2subset(ratios::AbstractDataFrame,
 end
 export prefix2subset
 
-function automatic_datetime(datetime_string::AbstractString)
+function automatic_datetime(datetime_string::AbstractString;
+                            day_first::Bool=false)
     if datetime_string == "n/a"
         return nothing
     elseif occursin(r"-", datetime_string)
@@ -228,7 +229,7 @@ function automatic_datetime(datetime_string::AbstractString)
     datetime_vector = split(datetime_string, r"[-\/ ]")
     if length(datetime_vector[1]) == 4
         date_format = "Y$(date_delim)m$(date_delim)d"
-    elseif tryparse(Int,datetime_vector[1]) > 12
+    elseif day_first || tryparse(Int,datetime_vector[1]) > 12
         date_format = "d$(date_delim)m$(date_delim)Y"
     else
         date_format = "m$(date_delim)d$(date_delim)Y"
@@ -242,9 +243,14 @@ function automatic_datetime(datetime_string::AbstractString)
 end
 
 function time_difference(start::AbstractString,
-                         stop::AbstractString)
-    t1 = automatic_datetime(start)
-    t2 = automatic_datetime(stop)
+                         stop::AbstractString;
+                         day_first::Bool=false)
+    t1 = automatic_datetime(start;day_first=day_first)
+    t2 = automatic_datetime(stop;day_first=day_first)
+    return time_difference(t1,t2)
+end
+function time_difference(t1::Union{DateTime,Nothing},
+                         t2::Union{DateTime,Nothing})
     if isnothing(t1) || isnothing(t2)
         return nothing
     else

@@ -169,7 +169,7 @@ Overlay fitted model predictions onto an existing plot. Shows the expected signa
 Create an isochron plot for internal isochron data. Plots time-resolved P/D vs d/D data with a fitted isochron line and uncertainty envelope. For U-Pb, also overlays the concordia curve. Displays calculated ages with uncertainties.
 
 #### `plotMap`
-Create a spatial map visualization of concentration or isotope ratio data. Plots measured values as colored points at their x,y coordinates (if available). Useful for visualizing spatial heterogeneity in laser ablation maps.
+Create a spatial map visualization of concentration or isotope ratio data at their x,y coordinates (if available). Useful for visualizing spatial heterogeneity in laser ablation maps. With `seriestype=:heatmap` (the default), the internal helper `plotHeatmap` bins the x,y coordinates onto a regular grid (by default, cell sizes are the median non-zero steps between consecutive measurements along each axis) and plots the mean value of each grid cell. Empty cells are left blank. With `seriestype=:scatter`, the helper `plotScatterMap` plots each measurement as a coloured marker.
 
 ## TUI design
 
@@ -197,6 +197,7 @@ The `_KJ["ctrl"]` dictionary is the central state management system for the TUI.
 **User Preferences:**
 - `format`: File format (Agilent, ThermoFisher, or FIN2)
 - `head2name`: Whether to extract sample names from file headers
+- `day_first`: Whether to read ambiguous numerical dates as day/month/year
 - `multifile`: Whether data is in multiple files or single file
 - `nblocks`: Number of blocks per analysis (for MC-ICP-MS data)
 - `den`: Denominator channel for plotting ratios

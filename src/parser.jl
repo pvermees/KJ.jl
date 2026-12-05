@@ -22,7 +22,7 @@ end
 function parser_df2sample(selected_ICP_data::AbstractDataFrame,
                           selected_timestamps::AbstractDataFrame)
     sname = first(skipmissing(selected_timestamps[:,5])) # Comment
-    datetime = automatic_datetime(selected_timestamps[1,1])
+    datetime = selected_timestamps[1,1]
     LA_on_off_indices = parser_on_off_indices(selected_timestamps)
     LA_on_off_times = time_difference.(selected_timestamps[1,1],
                                        selected_timestamps[LA_on_off_indices,1])
@@ -96,7 +96,7 @@ function parser_lag_sweep(ICPdata::AbstractDataFrame,
     totsig = vec(sum(Matrix(ICPsig),dims=2))
     sweep = parser_sweep(ICPtime)
     ion, ioff = parser_interpolated_on_off_indices(timestamps,sweep)
-    lower, upper = parser_lag_search_range(timestamps,totsig,ICPtime)
+    lower, upper = parser_lag_search_range(timestamps,ICPtime)
     misfit = parser_lag_misfit(lower,upper,ion,ioff,totsig)
     lag = argmax(misfit)
     return lag, sweep
@@ -152,7 +152,6 @@ function parser_sweep(ICPtime::AbstractVector)
 end
 
 function parser_lag_search_range(timestamps::AbstractDataFrame,
-                                 totsig::AbstractVector,
                                  ICPtime::AbstractVector)
     sweep = parser_sweep(ICPtime)
     LAduration = time_difference(timestamps[1,1],timestamps[end,1])

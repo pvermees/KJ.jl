@@ -1,6 +1,7 @@
 format = "Agilent"
 multifile = true
 head2name = true
+day_first = false
 transformation = "sqrt"
 standards = Dict("Hogsbo_gt" => "hog")
 method = Gmethod("Lu-Hf", standards; 

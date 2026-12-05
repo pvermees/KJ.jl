@@ -133,7 +133,7 @@ end
 
 function y0penalty(y0::Real,
                    prior::NamedTuple)
-    if prior.sy0 > 0 && isfinite(prior.sy0)
+    if isfinite(prior.y0) && isfinite(prior.sy0) && prior.sy0 > 0
         return ((y0 - prior.y0)/prior.sy0)^2
     else
         return 0.0
