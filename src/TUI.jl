@@ -1058,7 +1058,7 @@ function init_KJtree()
         "head2name" => (
             message =
             "h: Extract the sample names from the file headers\n" * 
-            "f: Extract the sample names from the file names\n" * 
+            "f: Extract the sample names from the file names\n" *
             "x: Exit\n" * 
             "?: Help",
             help =

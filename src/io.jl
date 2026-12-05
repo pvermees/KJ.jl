@@ -92,7 +92,8 @@ function load(dfile::AbstractString,
         @warn "Failed to read file $dfile"
     end
     try
-        timestamps = CSV.read(tfile, DataFrame)
+        timestamps = CSV.read(tfile, DataFrame;
+                              types=Dict(:Timestamp=>String))
         patch_time!(timestamps)
     catch e
         @warn "Failed to read file $tfile"
