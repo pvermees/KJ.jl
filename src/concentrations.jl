@@ -11,7 +11,7 @@ For runs, returns summary statistics (mean ± standard error) for each sample.
 - `samp`/`run`: Sample or vector of samples
 - `method`: Concentration method with element definitions and internal standard
 - `fit`: Fitted sensitivity factors
-- `internal`: Internal standard as (channel, concentration) tuple
+- `internal`: Internal standard as (channel, concentration) tuple.
 
 # Returns
 - DataFrame with concentration values. For single samples, includes time-resolved

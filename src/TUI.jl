@@ -947,8 +947,9 @@ function init_KJtree()
             "a: Define new age standards\n" * 
             "r: List the available reference glasses\n" * 
             "g: Define new reference glasses\n" * 
-            "n: Configure the file name reader\n" * 
-            "x: Exit\n" * 
+            "n: Configure the file name reader\n" *
+            "f: Toggle the day first date reader\n" *
+            "x: Exit\n" *
             "?: Help",
             help =
             "Advanced settings to override the default behaviour " * 
@@ -964,7 +965,8 @@ function init_KJtree()
                 "a" => "addStandard",
                 "r" => TUIglassTab,
                 "g" => "addGlass",
-                "n" => "head2name"
+                "n" => "head2name",
+                "f" => TUItoggleDayFirst!
             )
         ),
         "setNblank" => (

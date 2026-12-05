@@ -19,7 +19,7 @@ function blocks(run::Vector{Sample},
                 nblocks::Integer;
                 absolute_buffer::AbstractFloat=2.0,
                 relative_buffer::AbstractFloat=0.1)
-    if iszero(length(run)%nblocks)
+    if !iszero(length(run)%nblocks)
         @warn "Run length is not divisible by nblocks"
     end
     ns = div(length(run),nblocks)

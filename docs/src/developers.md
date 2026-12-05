@@ -197,6 +197,7 @@ The `_KJ["ctrl"]` dictionary is the central state management system for the TUI.
 **User Preferences:**
 - `format`: File format (Agilent, ThermoFisher, or FIN2)
 - `head2name`: Whether to extract sample names from file headers
+- `day_first`: Whether to read ambiguous numerical dates as day/month/year
 - `multifile`: Whether data is in multiple files or single file
 - `nblocks`: Number of blocks per analysis (for MC-ICP-MS data)
 - `den`: Denominator channel for plotting ratios
