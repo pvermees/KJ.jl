@@ -287,7 +287,7 @@ end
 export plotFittedBlank!
 
 """
-    plotMap(df::AbstractDataFrame, column::AbstractString; seriestype=:heatmap, clims=(), dx=nothing, dy=nothing, markersize=2, markershape=:square, colorbar_scale=:log10, aspect_ratio=:equal, color=:viridis, ignore_negative=false)
+    plotMap(df::AbstractDataFrame, column::AbstractString; seriestype=:heatmap, clims=(), dx=nothing, dy=nothing, max_grid=1000, markersize=2, markershape=:square, colorbar_scale=:log10, aspect_ratio=:equal, color=:viridis, ignore_negative=false)
 
 Create a spatial map visualization of a data column.
 
@@ -305,6 +305,9 @@ Requires that the DataFrame contains x and y coordinate columns.
   are the median non-zero distances between consecutive measurements along the
   x and y axes. For line scans, this gives the step size along the scan lines
   in one direction and the line spacing in the other. Ignored for scatter plots.
+- `max_grid`: Maximum number of heatmap cells along each axis when `dx` or `dy`
+  is not given (default: 1000); the default cell size is increased if needed.
+  Ignored for scatter plots.
 - `markersize`: Size of map points (default: 2). Ignored for heatmaps.
 - `markershape`: Shape of markers (default: :square). Ignored for heatmaps.
 - `colorbar_scale`: Scale for colorbar, typically :log10 or :identity
@@ -323,6 +326,7 @@ function plotMap(df::AbstractDataFrame,
                  clims::Tuple=(),
                  dx::Union{Nothing,Real}=nothing,
                  dy::Union{Nothing,Real}=nothing,
+                 max_grid::Integer=1000,
                  markersize::Number=2,
                  markershape::Symbol=:square,
                  colorbar_scale::Symbol=:log10,
@@ -337,7 +341,7 @@ function plotMap(df::AbstractDataFrame,
     x, y, z = xyz
     if seriestype == :heatmap
         return plotHeatmap(x,y,z,column;
-                           dx=dx,dy=dy,clims=clims,
+                           dx=dx,dy=dy,max_grid=max_grid,clims=clims,
                            colorbar_scale=colorbar_scale,
                            aspect_ratio=aspect_ratio,color=color)
     else
@@ -387,6 +391,7 @@ function plotHeatmap(x::AbstractVector,
                      column::AbstractString;
                      dx::Union{Nothing,Real}=nothing,
                      dy::Union{Nothing,Real}=nothing,
+                     max_grid::Integer=1000,
                      clims::Tuple=(),
                      colorbar_scale::Symbol=:log10,
                      aspect_ratio::Symbol=:equal,
@@ -399,8 +404,8 @@ function plotHeatmap(x::AbstractVector,
         @warn "There are no values to plot."
         return nothing
     end
-    dx = isnothing(dx) ? map_cellsize(x) : dx
-    dy = isnothing(dy) ? map_cellsize(y) : dy
+    dx = isnothing(dx) ? map_cellsize(x; max_grid=max_grid) : dx
+    dy = isnothing(dy) ? map_cellsize(y; max_grid=max_grid) : dy
     xmin, ymin = minimum(x), minimum(y)
     i = round.(Int, (x .- xmin) ./ dx) .+ 1
     j = round.(Int, (y .- ymin) ./ dy) .+ 1
@@ -446,8 +451,13 @@ function map_xyz(df::AbstractDataFrame,
 end
 
 # Default grid cell size along one axis: the median non-zero distance
-# between consecutive measurements
-function map_cellsize(v::AbstractVector)
+# between consecutive measurements, increased if necessary so that the
+# grid has at most max_grid cells along that axis. The number of cells is
+# round(range/d) + 1, which is at most max_grid if d >= range/(max_grid-1).
+function map_cellsize(v::AbstractVector;
+                      max_grid::Integer=1000)
     steps = filter(>(0), abs.(diff(v)))
-    return isempty(steps) ? 1.0 : Statistics.median(steps)
+    d = isempty(steps) ? 1.0 : Statistics.median(steps)
+    range = maximum(v) - minimum(v)
+    return range > 0 ? max(d, range/(max_grid-1)) : d
 end

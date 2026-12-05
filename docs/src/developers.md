@@ -169,7 +169,7 @@ Overlay fitted model predictions onto an existing plot. Shows the expected signa
 Create an isochron plot for internal isochron data. Plots time-resolved P/D vs d/D data with a fitted isochron line and uncertainty envelope. For U-Pb, also overlays the concordia curve. Displays calculated ages with uncertainties.
 
 #### `plotMap`
-Create a spatial map visualization of concentration or isotope ratio data at their x,y coordinates (if available). Useful for visualizing spatial heterogeneity in laser ablation maps. With `seriestype=:heatmap` (the default), the internal helper `plotHeatmap` bins the x,y coordinates onto a regular grid (by default, cell sizes are the median non-zero steps between consecutive measurements along each axis) and plots the mean value of each grid cell. Empty cells are left blank. With `seriestype=:scatter`, the helper `plotScatterMap` plots each measurement as a coloured marker.
+Create a spatial map visualization of concentration or isotope ratio data at their x,y coordinates (if available). Useful for visualizing spatial heterogeneity in laser ablation maps. With `seriestype=:heatmap` (the default), the internal helper `plotHeatmap` bins the x,y coordinates onto a regular grid (by default, cell sizes are the median non-zero steps between consecutive measurements along each axis, enlarged if necessary so that there are at most `max_grid` cells along each axis) and plots the mean value of each grid cell. Empty cells are left blank. With `seriestype=:scatter`, the helper `plotScatterMap` plots each measurement as a coloured marker.
 
 ## TUI design
 
