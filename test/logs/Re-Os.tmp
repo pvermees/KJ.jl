@@ -1,6 +1,7 @@
 format = "Agilent"
 multifile = true
 head2name = true
+day_first = false
 transformation = "sqrt"
 nblocks = 1
 method = Gmethod(name="Re-Os",
@@ -12,7 +13,7 @@ method = Gmethod(name="Re-Os",
                  ndown = 1,
                  PAcutoff = Inf)
 method.groups = Dict("Qmoly" => "QMolyHill", "Nis3" => "NiS-3", "Nist_mass" => "NIST610", "Nist_REEint" => "NIST610")
-method.bias = Calibration(num=(ion = "Os189", channel = "Os189 -> 253"), den=(ion = "Os187", channel = "Os187 -> 251"), standards=Set(["Nis3"]))
+method.bias = Calibration(num=(ion = "Os189", channel = "Os189 -> 253"), den=(ion = "Os187", channel = "Os187 -> 251"), standards=Set(["Nis3"]), mass_shift = 64)
 method.standards = Set(["Qmoly"])
 method.P.interferences["Tm169 -> 185"] = MonoInterference(metal="Lu175 -> 191", oxide="Ir191 -> 191", standards=Set(["Nist_REEint"]))
 method.D.interferences["Re187"] = Interference(proxy="Re185",channel="Re185 -> 249", bias=Calibration((ion = "Re187", channel = "Os187 -> 251"), (ion = "Re185", channel = "Re185 -> 249"), Set(["Nist_mass"])))

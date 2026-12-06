@@ -229,6 +229,15 @@ p = plotMap(conc,"ppm[U] from U238";
 display(p)
 ```
 
+By default, `plotMap` bins the measurements onto a regular grid and draws them as a heatmap. The grid cells are as wide as the step between consecutive measurements and as tall as the spacing between scan lines (set `dx` and `dy` to change this). Alternatively, use `seriestype=:scatter` to draw each measurement as a coloured marker:
+```julia
+p = plotMap(conc,"ppm[U] from U238";
+            seriestype=:scatter,
+            clims=(0,500),
+            colorbar_scale=:identity)
+display(p)
+```
+
 The output of the `concentrations(...)` function can also be saved to a data frame or output file for more sophisticated plotting in other Julia packages, or in external software:
 ```julia
 using DataFrames

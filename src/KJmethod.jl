@@ -45,6 +45,13 @@ function Cmethod(run::Vector{Sample};
     return Cmethod(elements,groups,internal,nblank)
 end
 
+"""
+    getConcentrations(method::Cmethod, refmat::AbstractString)
+
+Return the reference concentrations of the channels of `method` in the
+reference material `refmat` as a one-row data frame. Elements for which
+`refmat` has no value are set to `NaN`, with a warning.
+"""
 function getConcentrations(method::Cmethod,
                            refmat::AbstractString)
     all_concs = get(_KJ["glass"],refmat)

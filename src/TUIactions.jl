@@ -15,6 +15,7 @@ function TUIinit()
         "multifile" => true,
         "nblocks" => 1,
         "head2name" => true,
+        "day_first" => false,
         "format" => "",
         "ICPpath" => "",
         "LApath" => "",
@@ -78,6 +79,7 @@ function TUIloadICPdir!(ctrl::AbstractDict,
     ctrl["run"] = load(response;
                        format=ctrl["format"],
                        head2name=ctrl["head2name"],
+                       day_first=ctrl["day_first"],
                        nblocks=ctrl["nblocks"])
     ctrl["priority"]["load"] = false
     ctrl["multifile"] = true
@@ -121,7 +123,8 @@ end
 
 function TUIloadICPLAdata!(ctrl::AbstractDict)
     ctrl["run"] = load(ctrl["ICPpath"],ctrl["LApath"];
-                       format=ctrl["format"])
+                       format=ctrl["format"],
+                       day_first=ctrl["day_first"])
     ctrl["priority"]["load"] = false
     ctrl["multifile"] = false
     if !isnothing(ctrl["method"])
@@ -1006,6 +1009,7 @@ function TUIopenTemplate!(ctrl::AbstractDict,
     Base.invokelatest() do
         ctrl["format"] = format
         ctrl["head2name"] = head2name
+        ctrl["day_first"] = day_first
         ctrl["multifile"] = multifile
         ctrl["nblocks"] = nblocks
         ctrl["method"] = method
@@ -1040,6 +1044,7 @@ function TUIsaveTemplate(ctrl::AbstractDict,
         write(file,"format = \"" * ctrl["format"] * "\"\n")
         write(file,"multifile = " * string(ctrl["multifile"]) * "\n")
         write(file,"head2name = " * string(ctrl["head2name"]) * "\n")
+        write(file,"day_first = " * string(ctrl["day_first"]) * "\n")
         write(file,"transformation = \"" * ctrl["transformation"] * "\"\n")
         write(file,"nblocks = " * string(ctrl["nblocks"]) * "\n")
         if !isnothing(ctrl["method"])
@@ -1166,6 +1171,16 @@ function TUItoggleFity0!(ctrl::AbstractDict)
         end
     else
         println("This option only applies to geochronology methods.")
+    end
+    return nothing
+end
+
+function TUItoggleDayFirst!(ctrl::AbstractDict)
+    ctrl["day_first"] = !ctrl["day_first"]
+    if ctrl["day_first"]
+        println("Ambiguous dates (e.g. 06/07/2026) will be read as day/month/year.")
+    else
+        println("Ambiguous dates (e.g. 06/07/2026) will be read as month/day/year.")
     end
     return nothing
 end

@@ -229,7 +229,6 @@ Concentration method definition for quantitative element analysis.
 - `elements`: Named tuple of elements to quantify
 - `groups`: Dictionary mapping group names to reference material names
 - `internal`: Tuple specifying internal standard (channel, concentration)
-- `nblank`: Number of polynomial coefficients for the blank
 """
 mutable struct Cmethod <: KJmethod
     elements::NamedTuple

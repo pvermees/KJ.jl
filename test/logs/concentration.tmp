@@ -1,6 +1,7 @@
 format = "Agilent"
 multifile = true
 head2name = true
+day_first = false
 transformation = "sqrt"
 nblocks = 1
 elements = (Cl35 = "Cl", Ca43 = "Ca", Y89 = "Y", Pb206 = "Pb", Pb207 = "Pb", Pb208 = "Pb", Th232 = "Th", U235 = "U", U238 = "U")

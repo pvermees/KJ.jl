@@ -122,6 +122,7 @@ Example template file:
 format = "Agilent"
 multifile = true
 head2name = true
+day_first = false
 transformation = "log"
 nblocks = 1
 method = Gmethod(name="Lu-Hf",

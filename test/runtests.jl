@@ -491,6 +491,17 @@ function concentrationtest()
     return conc
 end
 
+function daytest()
+    @test KJ.automatic_datetime("06/07/2026 10:00:00") == DateTime(2026,6,7,10)
+    @test KJ.automatic_datetime("06/07/2026 10:00:00";day_first=true) ==
+        DateTime(2026,7,6,10)
+    @test KJ.automatic_datetime("25/07/2026 10:00:00") == DateTime(2026,7,25,10)
+    @test KJ.time_difference("01/02/2026 23:59:59","02/02/2026 00:00:01";
+                             day_first=true) == 2.0
+    @test KJ.time_difference("01/02/2026 23:59:59",
+                             "02/02/2026 00:00:01") == 30*86400 + 2.0
+end
+
 function internochrontest(show=true)
     myrun = load("data/lines",format="Agilent")
     method = Gmethod(name="Lu-Hf",
@@ -506,6 +517,19 @@ function internochrontest(show=true)
     CSV.write(joinpath("output","isochron.csv"),isochron)
     if show
         p = internoplot(myrun[7],method,fit)
+        @test p isa Plots.Plot
+        display(p)
+    end
+end
+
+function internochronUPbtest(show=true)
+    myrun = load("data/carbonate",format="Agilent")
+    method = Gmethod(name="U-Pb",groups=Dict("WC1" => "WC1"))
+    fit = process!(myrun,method)
+    isochron = internochron(myrun,method,fit)
+    CSV.write("output/isochronUPb.csv",isochron)
+    if show
+        p = internoplot(myrun[5],method,fit)
         @test p isa Plots.Plot
         display(p)
     end
@@ -530,19 +554,6 @@ function internochronpriortest()
     @test size(tab,1) == length(myrun)
 end
 
-function internochronUPbtest(show=true)
-    myrun = load("data/carbonate",format="Agilent")
-    method = Gmethod(name="U-Pb",groups=Dict("WC1" => "WC1"))
-    fit = process!(myrun,method)
-    isochron = internochron(myrun,method,fit)
-    CSV.write("output/isochronUPb.csv",isochron)
-    if show
-        p = internoplot(myrun[5],method,fit)
-        @test p isa Plots.Plot
-        display(p)
-    end
-end
-
 function maptest()
     myrun = load("data/timestamp/NHM_data.csv",
                  "data/timestamp/NHM_timestamps.csv";
@@ -556,6 +567,12 @@ function maptest()
                 clims=(0,500),
                 colorbar_scale=:identity)
     CSV.write("output/Umap.csv",conc)
+    @test p isa Plots.Plot
+    display(p)
+    p = plotMap(conc,"ppm[U] from U238";
+                seriestype=:scatter,
+                clims=(0,500),
+                colorbar_scale=:identity)
     @test p isa Plots.Plot
     display(p)
 end
@@ -578,6 +595,9 @@ function map_fail_test()
     df = atomic(myrun[2],method,fit)
     p = plotMap(df,"P")
     @test isnothing(p)
+    p = plotMap(df,"P";seriestype=:scatter)
+    @test isnothing(p)
+    @test_throws ArgumentError plotMap(df,"P";seriestype=:contour)
     conc = concentrationtest()
     p = plotMap(conc,"Lu175 -> Lu175")
     @test isnothing(p)
@@ -866,6 +886,7 @@ Plots.closeall()
 @testset "timestamp" begin timestamptest() end
 @testset "stoichiometry" begin mineraltest() end
 @testset "concentration" begin concentrationtest() end
+@testset "day first dates" begin daytest() end
 @testset "Lu-Hf internochron" begin internochrontest() end
 @testset "UPb internochron" begin internochronUPbtest() end
 @testset "internochron y0 prior" begin internochronpriortest() end
@@ -885,5 +906,3 @@ Plots.closeall()
 @testset "MC-ICP-MS test" begin multicollector_test() end
 @testset "LADR2KJ test" begin LADR2KJtest() end
 @testset "TUI test" begin TUItest() end
-
-#TUI(;debug=true)
