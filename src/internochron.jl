@@ -63,7 +63,9 @@ function internochron(samp::Sample,
     optimum = Optim.optimize(objective,linit)
     lhat = Optim.minimizer(optimum)
     H = ForwardDiff.hessian(objective,lhat)
-    return logxyerr2xyerr(hessian2xyerr(H,lhat))
+    out = logxyerr2xyerr(hessian2xyerr(H,lhat))
+    Main.@infiltrate
+    return out
 end
 
 # convert [log(x) s[log(x)] log(y) s[log(y)] ρ] to [x s[x] y s[y] ρ]
@@ -79,16 +81,16 @@ function init_internochron(;Phat::Vector{Float64},
                             dhat::Vector{Float64},
                             prior::NamedTuple=(y0=NaN,sy0=Inf),
                             other...)
-    minx = minimum(Phat./Dhat)
-    maxx = maximum(Phat./Dhat)
-    miny = minimum(dhat./Dhat)
-    maxy = maximum(dhat./Dhat)
-    slope = (maxy-miny)/(maxx-minx)
-    y0i = maxy+slope*minx
+    x = Phat./Dhat
+    y = dhat./Dhat
     if isfinite(prior.y0) && prior.sy0 > 0 && isfinite(prior.sy0)
         y0i = prior.y0
+        b = Statistics.median((y.-y0i)./x)
+    else
+        X = [ones(length(x)) x]
+        y0i, b = X \ y
     end
-    x0i = y0i/slope
+    x0i = -y0i/b
     return [x0i,y0i]
 end
 
