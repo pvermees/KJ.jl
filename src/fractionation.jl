@@ -60,7 +60,6 @@ function fractionation!(fit::Gfit,
 
     # fit the model
     optimum = Optim.optimize(objective,init)
-
     if verbose
         println("Drift and downhole fractionation correction:\n")
         println(optimum)
@@ -100,27 +99,25 @@ end
 
 function init_drift(cruncher_groups::AbstractDict,
                     method::Gmethod)
-    d1 = Float64[]
-    Pp = iratio(method.P.ion,method.P.proxy)
     db = iratio(method.d.ion,method.d.proxy)
+    sum_xm = 0.0
+    sum_xt = 0.0
     for v in values(cruncher_groups)
         a = v.anchor
         for c in v.crunchers
-            xm = Pp .* c.pmb ./ c.Dmb
+            xm = sum(c.pmb) / sum(c.Dmb)
             if a isa IsochronAnchor
-                ym = db .* c.bmb ./ c.Dmb
-                xt = @. a.x0 - ym * a.x0 / a.y0
+                ym = db * sum(c.bmb) / sum(c.Dmb)
+                xt = a.x0 - ym * a.x0 / a.y0
             elseif a isa PointAnchor
                 xt = xm
             end
-            if any(xt .<= 0)
-                Main.@infiltrate
-            end
-            fract = @. log(xt) - log(xm)
-            d1 = vcat(d1,fract)
+            sum_xm += xm
+            sum_xt += xt
         end
     end
-    return vcat(Statistics.mean(d1),zeros(method.ndrift-1))
+    d1 = log(sum_xm) - log(sum_xt)
+    return vcat(d1,zeros(method.ndrift-1))
 end
 
 """
