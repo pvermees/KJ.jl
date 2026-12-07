@@ -1114,7 +1114,8 @@ function init_KJtree()
             help =
             "y0 is the y-intercept of the inverse isochron " *
             "(i.e. the initial d/D ratio). The prior is applied " *
-            "to every laser spot in the session.",
+            "to every laser spot in the session. Type 'n' to " *
+            "remove the prior and let KJ estimate y0 from the data.",
             action = TUIsetInternoY0!
         ),
         "internoview" => (
