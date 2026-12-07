@@ -39,7 +39,7 @@ function fractionation!(fit::Gfit,
 
     # initialise the parameters
     if method.ndrift>0
-        init = zeros(method.ndrift)
+        init = init_drift(cruncher_groups,method)
     else
         @error "ndrift must be >0"
     end
@@ -47,7 +47,7 @@ function fractionation!(fit::Gfit,
         init = vcat(init,zeros(method.ndown))
     end
     if isfinite(method.PAcutoff)
-        init = vcat(init,zeros(method.ndrift))
+        init = vcat(init,init[1:method.ndrift])
     end
     y0names, y0priors = y0setup(method,cruncher_groups)
     init = vcat(init,[log(prior.y0) for prior in y0priors])
@@ -60,7 +60,6 @@ function fractionation!(fit::Gfit,
 
     # fit the model
     optimum = Optim.optimize(objective,init)
-
     if verbose
         println("Drift and downhole fractionation correction:\n")
         println(optimum)
@@ -76,7 +75,6 @@ function fractionation!(fit::Gfit,
             @warn "Least squares algorithm did not converge."
         end
     end
-
     # update the fit
     solution = Optim.minimizer(optimum)
     par2Gfit!(fit,method,solution;y0names=y0names)
@@ -97,6 +95,29 @@ function fractionation_error!(fit::Gfit,
             "spots with different P/D ratios within each standard. " *
             "Provide a finite s[y0] for the standards, or set fity0=false."
     end
+end
+
+function init_drift(cruncher_groups::AbstractDict,
+                    method::Gmethod)
+    db = iratio(method.d.ion,method.d.proxy)
+    sum_xm = 0.0
+    sum_xt = 0.0
+    for v in values(cruncher_groups)
+        a = v.anchor
+        for c in v.crunchers
+            xm = sum(c.pmb) / sum(c.Dmb)
+            if a isa IsochronAnchor
+                ym = db * sum(c.bmb) / sum(c.Dmb)
+                xt = a.x0 - ym * a.x0 / a.y0
+            elseif a isa PointAnchor
+                xt = xm
+            end
+            sum_xm += xm
+            sum_xt += xt
+        end
+    end
+    d1 = log(sum_xm) - log(sum_xt)
+    return vcat(d1,zeros(method.ndrift-1))
 end
 
 """
@@ -257,14 +278,13 @@ function FCruncher(samp::Sample,
     else
         mf = ones(length(t))
     end
-    sig = hcat(pmb,Dmb,bmb)
-    covmat = df2cov(sig)
-    vp = covmat[1,1]
-    vD = covmat[2,2]
-    vb = covmat[3,3]
-    spD = covmat[1,2]
-    spb = covmat[1,3]
-    sDb = covmat[2,3]
+    E = sweepcov(hcat(pmb,Dmb,bmb),hcat(bpt,bDt,bbt))
+    vp = E.v1
+    vD = E.v2
+    vb = E.v3
+    spD = E.s12
+    spb = E.s13
+    sDb = E.s23
     
     bd = iratio(method.d.proxy,method.d.ion)
     if isnothing(bd)

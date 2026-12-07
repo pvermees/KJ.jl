@@ -462,6 +462,9 @@ Get the isotope ratio between two nuclides.
 """
 function iratio(nuclide1::AbstractString,
                 nuclide2::AbstractString)
+    if nuclide1 == nuclide2
+        return 1.0
+    end
     abundances = merge(values(_KJ["iratio"])...)
     key1 = Symbol(nuclide1)
     key2 = Symbol(nuclide2)

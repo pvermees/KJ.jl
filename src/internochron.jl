@@ -79,16 +79,21 @@ function init_internochron(;Phat::Vector{Float64},
                             dhat::Vector{Float64},
                             prior::NamedTuple=(y0=NaN,sy0=Inf),
                             other...)
-    minx = minimum(Phat./Dhat)
-    maxx = maximum(Phat./Dhat)
-    miny = minimum(dhat./Dhat)
-    maxy = maximum(dhat./Dhat)
-    slope = (maxy-miny)/(maxx-minx)
-    y0i = maxy+slope*minx
+    x = Phat./Dhat
+    y = dhat./Dhat
     if isfinite(prior.y0) && prior.sy0 > 0 && isfinite(prior.sy0)
         y0i = prior.y0
+        b = Statistics.median((y.-y0i)./x)
+    else
+        X = [ones(length(x)) x]
+        y0i, b = X \ y
     end
-    x0i = y0i/slope
+    if b>0 || y0i<0
+        x0i = Statistics.median(x)
+        y0i = Statistics.median(y)
+    else
+        x0i = y0i/b
+    end
     return [x0i,y0i]
 end
 
@@ -97,12 +102,12 @@ function LLinternochron(x0::Real,
                         Phat::Vector{Float64},
                         Dhat::Vector{Float64},
                         dhat::Vector{Float64},
-                        vP::Float64,
-                        vD::Float64,
-                        vd::Float64,
-                        sPD::Float64,
-                        sPd::Float64,
-                        sDd::Float64,
+                        vP::Union{Real,AbstractVector},
+                        vD::Union{Real,AbstractVector},
+                        vd::Union{Real,AbstractVector},
+                        sPD::Union{Real,AbstractVector},
+                        sPd::Union{Real,AbstractVector},
+                        sDd::Union{Real,AbstractVector},
                         other...)
     P = @. (((Phat*vD-Dhat*sPD)*x0^2+(Dhat*vP-Phat*sPD)*x0)*y0^2+((Dhat*sPd+dhat*sPD-2*Phat*sDd)*x0^2+(Phat*sPd-dhat*vP)*x0)*y0+(Phat*vd-dhat*sPd)*x0^2)/((vD*x0^2-2*sPD*x0+vP)*y0^2+(2*sPd*x0-2*sDd*x0^2)*y0+vd*x0^2)
     d = @. (((dhat*vD-Dhat*sDd)*x0^2+(Dhat*sPd-2*dhat*sPD+Phat*sDd)*x0+dhat*vP-Phat*sPd)*y0^2+((Dhat*vd-dhat*sDd)*x0^2+(dhat*sPd-Phat*vd)*x0)*y0)/((vD*x0^2-2*sPD*x0+vP)*y0^2+(2*sPd*x0-2*sDd*x0^2)*y0+vd*x0^2)

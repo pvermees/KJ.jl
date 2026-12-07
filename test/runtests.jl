@@ -516,7 +516,7 @@ function internochrontest(show=true)
     isochron = internochron(myrun,method,fit)
     CSV.write(joinpath("output","isochron.csv"),isochron)
     if show
-        p = internoplot(myrun[7],method,fit)
+        p = internoplot(myrun[4],method,fit;y0prior=3.55,sy0prior=0.1)
         @test p isa Plots.Plot
         display(p)
     end
@@ -647,6 +647,44 @@ function SS4test(run::Vector{Sample},
         end
     end
     return out
+end
+
+# recover known counting + multiplicative noise from synthetic signals that
+# fall by three orders of magnitude, and check the switch to the old df2cov
+function sweepcovtest(;n=250,nsim=50)
+    level = 10 .^ range(6,3,length=n)
+    mu = hcat(0.3 .* level, level, 0.25 .* level)
+    blank = fill(50.0,n,3)
+    alpha = [2.0,1.5,3.0]
+    rsd = [0.03,0.04,0.035]
+    C = [1 0.8 0.7; 0.8 1 0.9; 0.7 0.9 1]
+    R = LinearAlgebra.Diagonal(rsd) * C * LinearAlgebra.Diagonal(rsd)
+    L = LinearAlgebra.cholesky(R).L
+    truev = hcat([alpha[j] .* (mu[:,j] .+ blank[:,j]) .+
+                  R[j,j] .* mu[:,j].^2 for j in 1:3]...)
+    Random.seed!(1)
+    vratio = zeros(5,3,nsim) # estimated/true variance, by fifth of the signal
+    cratio = zeros(nsim)     # estimated/true covariance of channels 2 and 3
+    for s in 1:nsim
+        net = similar(mu)
+        for i in 1:n
+            net[i,:] = mu[i,:] .+ (L*randn(3)).*mu[i,:] .+
+                sqrt.(alpha.*(mu[i,:].+blank[i,:])).*randn(3)
+        end
+        E = sweepcov(net,blank)
+        v = hcat(E.v1,E.v2,E.v3)
+        for k in 1:5
+            r = (k-1)*n÷5+1:k*n÷5
+            vratio[k,:,s] = Statistics.median(v[r,:]./truev[r,:],dims=1)
+        end
+        cratio[s] = E.s23[1]/(R[2,3]*mu[1,2]*mu[1,3])
+    end
+    @test all(abs.(Statistics.median(vratio,dims=3) .- 1) .< 0.15)
+    @test abs(Statistics.median(cratio) - 1) < 0.2
+    KJ._KJ["sweepcov"] = false
+    E = sweepcov(mu,blank)
+    KJ._KJ["sweepcov"] = true
+    @test all(E.v1 .== KJ.df2cov(mu)[1,1])
 end
 
 function SStest()
@@ -895,6 +933,7 @@ Plots.closeall()
 @testset "map fail test" begin map_fail_test() end
 @testset "glass as age standard test" begin glass_only_test() end
 @testset "extension test" begin extensiontest() end
+@testset "per-sweep covariance" begin sweepcovtest() end
 @testset "synthetic data" begin SStest() end
 @testset "accuracy test 1" begin accuracytest() end
 @testset "accuracy test 2" begin accuracytest(drift=[-2.0]) end
@@ -906,3 +945,5 @@ Plots.closeall()
 @testset "MC-ICP-MS test" begin multicollector_test() end
 @testset "LADR2KJ test" begin LADR2KJtest() end
 @testset "TUI test" begin TUItest() end
+
+# TUI(;logbook="/home/pvermees/Desktop/log.txt")
