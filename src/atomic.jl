@@ -23,14 +23,20 @@ function atomic(samp::Sample,
     dat = swinData(samp;add_xy=add_xy)
     c = FCruncher(samp,method,fit)
     ft, hT = ft_hT(fit,method.PAcutoff;c...)
-    Phat = @. (c.pmb-c.Ip)/(ft*hT)
-    Dhat = @. (c.Dmb-c.ID)
-    dhat = @. (c.bmb-c.Ib)/(c.bd*c.mf)
-    out = DataFrame(P=Phat, D=Dhat, d=dhat)
+    out = atomic(c,ft,hT)
     if add_xy && "x" in names(dat) && "y" in names(dat)
         out.x = dat.x
         out.y = dat.y
     end
     return out
+end
+# atomic abundances from a cruncher (see FCruncher) and fractionation factors
+function atomic(c::NamedTuple,
+                ft::AbstractVector,
+                hT::AbstractVector)
+    Phat = @. (c.pmb-c.Ip)/(ft*hT)
+    Dhat = @. (c.Dmb-c.ID)
+    dhat = @. (c.bmb-c.Ib)/(c.bd*c.mf)
+    return DataFrame(P=Phat, D=Dhat, d=dhat)
 end
 export atomic

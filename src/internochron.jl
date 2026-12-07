@@ -63,9 +63,7 @@ function internochron(samp::Sample,
     optimum = Optim.optimize(objective,linit)
     lhat = Optim.minimizer(optimum)
     H = ForwardDiff.hessian(objective,lhat)
-    out = logxyerr2xyerr(hessian2xyerr(H,lhat))
-    Main.@infiltrate
-    return out
+    return logxyerr2xyerr(hessian2xyerr(H,lhat))
 end
 
 # convert [log(x) s[log(x)] log(y) s[log(y)] ρ] to [x s[x] y s[y] ρ]
@@ -90,7 +88,12 @@ function init_internochron(;Phat::Vector{Float64},
         X = [ones(length(x)) x]
         y0i, b = X \ y
     end
-    x0i = -y0i/b
+    if b>0 || y0i<0
+        x0i = Statistics.median(x)
+        y0i = Statistics.median(y)
+    else
+        x0i = y0i/b
+    end
     return [x0i,y0i]
 end
 
@@ -99,12 +102,12 @@ function LLinternochron(x0::Real,
                         Phat::Vector{Float64},
                         Dhat::Vector{Float64},
                         dhat::Vector{Float64},
-                        vP::Float64,
-                        vD::Float64,
-                        vd::Float64,
-                        sPD::Float64,
-                        sPd::Float64,
-                        sDd::Float64,
+                        vP::Union{Real,AbstractVector},
+                        vD::Union{Real,AbstractVector},
+                        vd::Union{Real,AbstractVector},
+                        sPD::Union{Real,AbstractVector},
+                        sPd::Union{Real,AbstractVector},
+                        sDd::Union{Real,AbstractVector},
                         other...)
     P = @. (((Phat*vD-Dhat*sPD)*x0^2+(Dhat*vP-Phat*sPD)*x0)*y0^2+((Dhat*sPd+dhat*sPD-2*Phat*sDd)*x0^2+(Phat*sPd-dhat*vP)*x0)*y0+(Phat*vd-dhat*sPd)*x0^2)/((vD*x0^2-2*sPD*x0+vP)*y0^2+(2*sPd*x0-2*sDd*x0^2)*y0+vd*x0^2)
     d = @. (((dhat*vD-Dhat*sDd)*x0^2+(Dhat*sPd-2*dhat*sPD+Phat*sDd)*x0+dhat*vP-Phat*sPd)*y0^2+((Dhat*vd-dhat*sDd)*x0^2+(dhat*sPd-Phat*vd)*x0)*y0)/((vD*x0^2-2*sPD*x0+vP)*y0^2+(2*sPd*x0-2*sDd*x0^2)*y0+vd*x0^2)

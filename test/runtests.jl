@@ -513,10 +513,10 @@ function internochrontest(show=true)
                      ndown=0,
                      ndrift=1)
     fit = process!(myrun,method)
-    #isochron = internochron(myrun,method,fit)
-    #CSV.write(joinpath("output","isochron.csv"),isochron)
+    isochron = internochron(myrun,method,fit)
+    CSV.write(joinpath("output","isochron.csv"),isochron)
     if show
-        p = internoplot(myrun[18],method,fit)
+        p = internoplot(myrun[4],method,fit;y0prior=3.55,sy0prior=0.1)
         @test p isa Plots.Plot
         display(p)
     end
@@ -647,6 +647,44 @@ function SS4test(run::Vector{Sample},
         end
     end
     return out
+end
+
+# recover known counting + multiplicative noise from synthetic signals that
+# fall by three orders of magnitude, and check the switch to the old df2cov
+function sweepcovtest(;n=250,nsim=50)
+    level = 10 .^ range(6,3,length=n)
+    mu = hcat(0.3 .* level, level, 0.25 .* level)
+    blank = fill(50.0,n,3)
+    alpha = [2.0,1.5,3.0]
+    rsd = [0.03,0.04,0.035]
+    C = [1 0.8 0.7; 0.8 1 0.9; 0.7 0.9 1]
+    R = LinearAlgebra.Diagonal(rsd) * C * LinearAlgebra.Diagonal(rsd)
+    L = LinearAlgebra.cholesky(R).L
+    truev = hcat([alpha[j] .* (mu[:,j] .+ blank[:,j]) .+
+                  R[j,j] .* mu[:,j].^2 for j in 1:3]...)
+    Random.seed!(1)
+    vratio = zeros(5,3,nsim) # estimated/true variance, by fifth of the signal
+    cratio = zeros(nsim)     # estimated/true covariance of channels 2 and 3
+    for s in 1:nsim
+        net = similar(mu)
+        for i in 1:n
+            net[i,:] = mu[i,:] .+ (L*randn(3)).*mu[i,:] .+
+                sqrt.(alpha.*(mu[i,:].+blank[i,:])).*randn(3)
+        end
+        E = sweepcov(net,blank)
+        v = hcat(E.v1,E.v2,E.v3)
+        for k in 1:5
+            r = (k-1)*n÷5+1:k*n÷5
+            vratio[k,:,s] = Statistics.median(v[r,:]./truev[r,:],dims=1)
+        end
+        cratio[s] = E.s23[1]/(R[2,3]*mu[1,2]*mu[1,3])
+    end
+    @test all(abs.(Statistics.median(vratio,dims=3) .- 1) .< 0.15)
+    @test abs(Statistics.median(cratio) - 1) < 0.2
+    KJ._KJ["sweepcov"] = false
+    E = sweepcov(mu,blank)
+    KJ._KJ["sweepcov"] = true
+    @test all(E.v1 .== KJ.df2cov(mu)[1,1])
 end
 
 function SStest()
@@ -858,53 +896,54 @@ end
 
 Plots.closeall()
 
-# @testset "load" begin loadtest(;verbose=true) end
-# @testset "plot raw data" begin plottest(2) end
-# @testset "set selection window" begin windowtest() end
-# @testset "set method and blanks" begin blanktest(;doplot=true) end
-# @testset "moving median test" begin mmediantest() end
-# @testset "synthetic outlier detection" begin outliertest_synthetic() end
-# @testset "real outlier detection" begin outliertest_sample() end
-# @testset "create method" begin methodtest() end
-# @testset "assign groups" begin grouptest(true) end
-# @testset "predict Lu-Hf" begin predictest("Lu-Hf";snum=1) end
-# @testset "predict Rb-Sr" begin predictest("Rb-Sr";snum=2) end
-# @testset "predict K-Ca" begin predictest("K-Ca";snum=1) end
-# @testset "predict drift" begin driftest() end
-# @testset "predict down" begin downtest() end
-# @testset "Lu-Hf" begin processtest("Lu-Hf") end
-# @testset "Rb-Sr" begin processtest("Rb-Sr") end
-# @testset "K-Ca" begin processtest("K-Ca") end
-# @testset "U-Pb" begin processtest("U-Pb") end
-# @testset "hist" begin histest() end
-# @testset "PA test" begin PAtest() end
-# @testset "atomic test" begin atomictest("Rb-Sr") end
-# @testset "averat test" begin averatest("K-Ca") end
-# @testset "export" begin exporttest() end
-# @testset "iCap" begin iCaptest() end
-# @testset "carbonate" begin carbonatetest() end
-# @testset "timestamp" begin timestamptest() end
-# @testset "stoichiometry" begin mineraltest() end
-# @testset "concentration" begin concentrationtest() end
-# @testset "day first dates" begin daytest() end
+@testset "load" begin loadtest(;verbose=true) end
+@testset "plot raw data" begin plottest(2) end
+@testset "set selection window" begin windowtest() end
+@testset "set method and blanks" begin blanktest(;doplot=true) end
+@testset "moving median test" begin mmediantest() end
+@testset "synthetic outlier detection" begin outliertest_synthetic() end
+@testset "real outlier detection" begin outliertest_sample() end
+@testset "create method" begin methodtest() end
+@testset "assign groups" begin grouptest(true) end
+@testset "predict Lu-Hf" begin predictest("Lu-Hf";snum=1) end
+@testset "predict Rb-Sr" begin predictest("Rb-Sr";snum=2) end
+@testset "predict K-Ca" begin predictest("K-Ca";snum=1) end
+@testset "predict drift" begin driftest() end
+@testset "predict down" begin downtest() end
+@testset "Lu-Hf" begin processtest("Lu-Hf") end
+@testset "Rb-Sr" begin processtest("Rb-Sr") end
+@testset "K-Ca" begin processtest("K-Ca") end
+@testset "U-Pb" begin processtest("U-Pb") end
+@testset "hist" begin histest() end
+@testset "PA test" begin PAtest() end
+@testset "atomic test" begin atomictest("Rb-Sr") end
+@testset "averat test" begin averatest("K-Ca") end
+@testset "export" begin exporttest() end
+@testset "iCap" begin iCaptest() end
+@testset "carbonate" begin carbonatetest() end
+@testset "timestamp" begin timestamptest() end
+@testset "stoichiometry" begin mineraltest() end
+@testset "concentration" begin concentrationtest() end
+@testset "day first dates" begin daytest() end
 @testset "Lu-Hf internochron" begin internochrontest() end
-# @testset "UPb internochron" begin internochronUPbtest() end
-# @testset "internochron y0 prior" begin internochronpriortest() end
-# @testset "concentration map" begin maptest() end
-# @testset "isotope ratio map" begin map_dating_test() end
-# @testset "map fail test" begin map_fail_test() end
-# @testset "glass as age standard test" begin glass_only_test() end
-# @testset "extension test" begin extensiontest() end
-# @testset "synthetic data" begin SStest() end
-# @testset "accuracy test 1" begin accuracytest() end
-# @testset "accuracy test 2" begin accuracytest(drift=[-2.0]) end
-# @testset "accuracy test 3" begin accuracytest(down=[0.0,0.5]) end
-# @testset "fit y0 test" begin fity0test() end
-# @testset "interference test" begin interference_test() end
-# @testset "bias test" begin biastest("Re-Os";nblank=0) end
-# @testset "ReOs test" begin ReOs_test() end
-# @testset "MC-ICP-MS test" begin multicollector_test() end
-# @testset "LADR2KJ test" begin LADR2KJtest() end
-# @testset "TUI test" begin TUItest() end
+@testset "UPb internochron" begin internochronUPbtest() end
+@testset "internochron y0 prior" begin internochronpriortest() end
+@testset "concentration map" begin maptest() end
+@testset "isotope ratio map" begin map_dating_test() end
+@testset "map fail test" begin map_fail_test() end
+@testset "glass as age standard test" begin glass_only_test() end
+@testset "extension test" begin extensiontest() end
+@testset "per-sweep covariance" begin sweepcovtest() end
+@testset "synthetic data" begin SStest() end
+@testset "accuracy test 1" begin accuracytest() end
+@testset "accuracy test 2" begin accuracytest(drift=[-2.0]) end
+@testset "accuracy test 3" begin accuracytest(down=[0.0,0.5]) end
+@testset "fit y0 test" begin fity0test() end
+@testset "interference test" begin interference_test() end
+@testset "bias test" begin biastest("Re-Os";nblank=0) end
+@testset "ReOs test" begin ReOs_test() end
+@testset "MC-ICP-MS test" begin multicollector_test() end
+@testset "LADR2KJ test" begin LADR2KJtest() end
+@testset "TUI test" begin TUItest() end
 
 # TUI(;logbook="/home/pvermees/Desktop/log.txt")

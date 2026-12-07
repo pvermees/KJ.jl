@@ -278,14 +278,13 @@ function FCruncher(samp::Sample,
     else
         mf = ones(length(t))
     end
-    sig = hcat(pmb,Dmb,bmb)
-    covmat = df2cov(sig)
-    vp = covmat[1,1]
-    vD = covmat[2,2]
-    vb = covmat[3,3]
-    spD = covmat[1,2]
-    spb = covmat[1,3]
-    sDb = covmat[2,3]
+    E = sweepcov(hcat(pmb,Dmb,bmb),hcat(bpt,bDt,bbt))
+    vp = E.v1
+    vD = E.v2
+    vb = E.v3
+    spD = E.s12
+    spb = E.s13
+    sDb = E.s23
     
     bd = iratio(method.d.proxy,method.d.ion)
     if isnothing(bd)
