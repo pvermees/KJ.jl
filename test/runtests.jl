@@ -946,4 +946,4 @@ Plots.closeall()
 @testset "LADR2KJ test" begin LADR2KJtest() end
 @testset "TUI test" begin TUItest() end
 
-# TUI(;logbook="/home/pvermees/Desktop/log.txt")
+# TUI(;logbook="/home/pvermees/Desktop/RbSr.log",reset=true)
