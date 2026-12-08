@@ -92,7 +92,7 @@ function init_internochron(;Phat::Vector{Float64},
         x0i = Statistics.median(x)
         y0i = Statistics.median(y)
     else
-        x0i = y0i/b
+        x0i = -y0i/b
     end
     return [x0i,y0i]
 end
