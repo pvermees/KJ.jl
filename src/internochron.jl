@@ -79,8 +79,10 @@ function init_internochron(;Phat::Vector{Float64},
                             dhat::Vector{Float64},
                             prior::NamedTuple=(y0=NaN,sy0=Inf),
                             other...)
-    x = Phat./Dhat
-    y = dhat./Dhat
+    # sweeps with D ≤ 0 (possible at low counts) give non-finite ratios
+    ok = Dhat .> 0
+    x = Phat[ok]./Dhat[ok]
+    y = dhat[ok]./Dhat[ok]
     if isfinite(prior.y0) && prior.sy0 > 0 && isfinite(prior.sy0)
         y0i = prior.y0
         b = Statistics.median((y.-y0i)./x)
@@ -97,22 +99,11 @@ function init_internochron(;Phat::Vector{Float64},
     return [x0i,y0i]
 end
 
-function LLinternochron(x0::Real,
-                        y0::Real;
-                        Phat::Vector{Float64},
-                        Dhat::Vector{Float64},
-                        dhat::Vector{Float64},
-                        vP::Union{Real,AbstractVector},
-                        vD::Union{Real,AbstractVector},
-                        vd::Union{Real,AbstractVector},
-                        sPD::Union{Real,AbstractVector},
-                        sPd::Union{Real,AbstractVector},
-                        sDd::Union{Real,AbstractVector},
-                        other...)
-    P = @. (((Phat*vD-Dhat*sPD)*x0^2+(Dhat*vP-Phat*sPD)*x0)*y0^2+((Dhat*sPd+dhat*sPD-2*Phat*sDd)*x0^2+(Phat*sPd-dhat*vP)*x0)*y0+(Phat*vd-dhat*sPd)*x0^2)/((vD*x0^2-2*sPD*x0+vP)*y0^2+(2*sPd*x0-2*sDd*x0^2)*y0+vd*x0^2)
-    d = @. (((dhat*vD-Dhat*sDd)*x0^2+(Dhat*sPd-2*dhat*sPD+Phat*sDd)*x0+dhat*vP-Phat*sPd)*y0^2+((Dhat*vd-dhat*sDd)*x0^2+(dhat*sPd-Phat*vd)*x0)*y0)/((vD*x0^2-2*sPD*x0+vP)*y0^2+(2*sPd*x0-2*sDd*x0^2)*y0+vd*x0^2)
-    SS = @. (-(d/y0)-P/x0+Dhat)*(((vP*vd-sPd^2)*(-(d/y0)-P/x0+Dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((Phat-P)*(sDd*sPd-sPD*vd))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((dhat-d)*(sPD*sPd-sDd*vP))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(Phat-P)*(((sDd*sPd-sPD*vd)*(-(d/y0)-P/x0+Dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((Phat-P)*(vD*vd-sDd^2))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((dhat-d)*(sDd*sPD-sPd*vD))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(dhat-d)*(((sPD*sPd-sDd*vP)*(-(d/y0)-P/x0+Dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((dhat-d)*(vD*vP-sPD^2))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((Phat-P)*(sDd*sPD-sPd*vD))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))
-    return sum(@. SS/2)
+function LLinternochron(x0,y0;other...)
+    P = getP(x0,y0;other...)
+    d = getd(x0,y0;other...)
+    S = SS(P,d,x0,y0;other...)
+    return sum(@. S/2)
 end
 
 function x0y02t(x0y0::AbstractDataFrame,

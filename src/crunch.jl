@@ -35,6 +35,20 @@ function getP(a::IsochronAnchor,
     x0,y0,y1 = unpack(a)
     return @. ((((ID-Dmb)*bd^2*mf^2*vp+(bd^2*mf^2*pmb-Ip*bd^2*mf^2)*spD)*x0*y0+((bd*bmb-Ib*bd)*mf*vp+(Ip*bd*mf-bd*mf*pmb)*spb)*x0)*y1+(((bd^2*ft*hT*mf^2*pmb-Ip*bd^2*ft*hT*mf^2)*vD+(ID-Dmb)*bd^2*ft*hT*mf^2*spD)*x0^2+((Dmb-ID)*bd^2*mf^2*vp+(Ip*bd^2*mf^2-bd^2*mf^2*pmb)*spD)*x0)*y0^2+(((Dmb-ID)*bd*ft*hT*mf*spb+(bd*bmb-Ib*bd)*ft*hT*mf*spD+(2*Ip*bd*ft*hT*mf-2*bd*ft*hT*mf*pmb)*sDb)*x0^2+((Ib*bd-bd*bmb)*mf*vp+(bd*mf*pmb-Ip*bd*mf)*spb)*x0)*y0+((ft*hT*pmb-Ip*ft*hT)*vb+(Ib-bmb)*ft*hT*spb)*x0^2)/(bd^2*mf^2*vp*y1^2+((2*bd^2*ft*hT*mf^2*spD*x0-2*bd^2*mf^2*vp)*y0-2*bd*ft*hT*mf*spb*x0)*y1+(bd^2*ft^2*hT^2*mf^2*vD*x0^2-2*bd^2*ft*hT*mf^2*spD*x0+bd^2*mf^2*vp)*y0^2+(2*bd*ft*hT*mf*spb*x0-2*bd*ft^2*hT^2*mf*sDb*x0^2)*y0+ft^2*hT^2*vb*x0^2)
 end
+function getP(x0::Real,
+              y0::Real;
+              Phat::Vector{Float64},
+              Dhat::Vector{Float64},
+              dhat::Vector{Float64},
+              vP::Union{Real,AbstractVector},
+              vD::Union{Real,AbstractVector},
+              vd::Union{Real,AbstractVector},
+              sPD::Union{Real,AbstractVector},
+              sPd::Union{Real,AbstractVector},
+              sDd::Union{Real,AbstractVector},
+              other...)
+    return @. (((Phat*vD-Dhat*sPD)*x0^2+(Dhat*vP-Phat*sPD)*x0)*y0^2+((Dhat*sPd+dhat*sPD-2*Phat*sDd)*x0^2+(Phat*sPd-dhat*vP)*x0)*y0+(Phat*vd-dhat*sPd)*x0^2)/((vD*x0^2-2*sPD*x0+vP)*y0^2+(2*sPd*x0-2*sDd*x0^2)*y0+vd*x0^2)
+end
 export getP
 
 function getD(a::IsochronAnchor,
@@ -58,7 +72,6 @@ function getD(a::IsochronAnchor,
     x0,y0,y1 = unpack(a)
     return @. -((((ID-Dmb)*bd^2*mf^2*vp+(bd^2*mf^2*pmb-Ip*bd^2*mf^2)*spD)*y1^2+((((bd^2*ft*hT*mf^2*pmb-Ip*bd^2*ft*hT*mf^2)*vD+(ID-Dmb)*bd^2*ft*hT*mf^2*spD)*x0+(2*Dmb-2*ID)*bd^2*mf^2*vp+(2*Ip*bd^2*mf^2-2*bd^2*mf^2*pmb)*spD)*y0+((2*Dmb-2*ID)*bd*ft*hT*mf*spb+(Ib*bd-bd*bmb)*ft*hT*mf*spD+(Ip*bd*ft*hT*mf-bd*ft*hT*mf*pmb)*sDb)*x0)*y1+(((Ip*bd^2*ft*hT*mf^2-bd^2*ft*hT*mf^2*pmb)*vD+(Dmb-ID)*bd^2*ft*hT*mf^2*spD)*x0+(ID-Dmb)*bd^2*mf^2*vp+(bd^2*mf^2*pmb-Ip*bd^2*mf^2)*spD)*y0^2+(((Ib*bd-bd*bmb)*ft^2*hT^2*mf*vD+(Dmb-ID)*bd*ft^2*hT^2*mf*sDb)*x0^2+((2*ID-2*Dmb)*bd*ft*hT*mf*spb+(bd*bmb-Ib*bd)*ft*hT*mf*spD+(bd*ft*hT*mf*pmb-Ip*bd*ft*hT*mf)*sDb)*x0)*y0+((ID-Dmb)*ft^2*hT^2*vb+(bmb-Ib)*ft^2*hT^2*sDb)*x0^2)/(bd^2*mf^2*vp*y1^2+((2*bd^2*ft*hT*mf^2*spD*x0-2*bd^2*mf^2*vp)*y0-2*bd*ft*hT*mf*spb*x0)*y1+(bd^2*ft^2*hT^2*mf^2*vD*x0^2-2*bd^2*ft*hT*mf^2*spD*x0+bd^2*mf^2*vp)*y0^2+(2*bd*ft*hT*mf*spb*x0-2*bd*ft^2*hT^2*mf*sDb*x0^2)*y0+ft^2*hT^2*vb*x0^2))
 end
-
 function getD(a::PointAnchor,
               ft::AbstractVector,
               hT::AbstractVector;
@@ -80,7 +93,6 @@ function getD(a::PointAnchor,
     x,y = unpack(a)
     return @. ((((bd*bmb-Ib*bd)*mf*vD+(ID-Dmb)*bd*mf*sDb)*vp+(Ip*bd*mf-bd*mf*pmb)*spb*vD+(Dmb-ID)*bd*mf*spD*spb+(Ib*bd-bd*bmb)*mf*spD^2+(bd*mf*pmb-Ip*bd*mf)*sDb*spD)*y+(((ft*hT*pmb-Ip*ft*hT)*vD+(ID-Dmb)*ft*hT*spD)*vb+(Ib-bmb)*ft*hT*spb*vD+(Dmb-ID)*ft*hT*sDb*spb+(bmb-Ib)*ft*hT*sDb*spD+(Ip*ft*hT-ft*hT*pmb)*sDb^2)*x+((Dmb-ID)*vb+(Ib-bmb)*sDb)*vp+(Ip-pmb)*spD*vb+(ID-Dmb)*spb^2+((bmb-Ib)*spD+(pmb-Ip)*sDb)*spb)/((bd^2*mf^2*vD*vp-bd^2*mf^2*spD^2)*y^2+((2*bd*ft*hT*mf*sDb*spD-2*bd*ft*hT*mf*spb*vD)*x-2*bd*mf*sDb*vp+2*bd*mf*spD*spb)*y+(ft^2*hT^2*vD*vb-ft^2*hT^2*sDb^2)*x^2+(2*ft*hT*sDb*spb-2*ft*hT*spD*vb)*x+vb*vp-spb^2)
 end
-
 function getD(mf::AbstractVector,
               y::AbstractFloat,
               bd::AbstractFloat;
@@ -92,6 +104,23 @@ function getD(mf::AbstractVector,
               other...)
     return @. ((bd*bmb*mf*vD-Dmb*bd*mf*sDb)*y+Dmb*vb-bmb*sDb)/(bd^2*mf^2*vD*y^2-2*bd*mf*sDb*y+vb)
 end
+export getD
+
+function getd(x0::Real,
+              y0::Real;
+              Phat::Vector{Float64},
+              Dhat::Vector{Float64},
+              dhat::Vector{Float64},
+              vP::Union{Real,AbstractVector},
+              vD::Union{Real,AbstractVector},
+              vd::Union{Real,AbstractVector},
+              sPD::Union{Real,AbstractVector},
+              sPd::Union{Real,AbstractVector},
+              sDd::Union{Real,AbstractVector},
+              other...)
+    return @. (((dhat*vD-Dhat*sDd)*x0^2+(Dhat*sPd-2*dhat*sPD+Phat*sDd)*x0+dhat*vP-Phat*sPd)*y0^2+((Dhat*vd-dhat*sDd)*x0^2+(dhat*sPd-Phat*vd)*x0)*y0)/((vD*x0^2-2*sPD*x0+vP)*y0^2+(2*sPd*x0-2*sDd*x0^2)*y0+vd*x0^2)
+end
+export getd
 
 function mahalanobis(a::IsochronAnchor,
                      ft::AbstractVector,
@@ -190,7 +219,6 @@ function SS(a::IsochronAnchor,
     maha = mahalanobis(a,ft,hT,P,D;cruncher...)
     return sum(@. maha )
 end
-
 function SS(a::PointAnchor,
             ft::AbstractVector,
             hT::AbstractVector;
@@ -199,7 +227,6 @@ function SS(a::PointAnchor,
     maha = mahalanobis(a,ft,hT,D;cruncher...)
     return sum(@. maha )
 end
-
 function SS(par::AbstractVector,
             method::Gmethod,
             cruncher_groups::AbstractDict;
@@ -243,7 +270,6 @@ function SS(bias::MonoBias;
     maha = mahalanobis(mf,1.0,1.0,D;cruncher...)
     return sum(@. maha )
 end
-
 function SS(par::AbstractVector,
             mass_num::Int,
             mass_den::Int,
@@ -275,5 +301,21 @@ function SS(par::AbstractVector,
         println(par,": ",out)
     end
     return out
+end
+function SS(P::AbstractVector,
+            d::AbstractVector,
+            x0::Real,
+            y0::Real;
+            Phat::Vector{Float64},
+            Dhat::Vector{Float64},
+            dhat::Vector{Float64},
+            vP::Union{Real,AbstractVector},
+            vD::Union{Real,AbstractVector},
+            vd::Union{Real,AbstractVector},
+            sPD::Union{Real,AbstractVector},
+            sPd::Union{Real,AbstractVector},
+            sDd::Union{Real,AbstractVector},
+            other...)
+    @. (-(d/y0)-P/x0+Dhat)*(((vP*vd-sPd^2)*(-(d/y0)-P/x0+Dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((Phat-P)*(sDd*sPd-sPD*vd))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((dhat-d)*(sPD*sPd-sDd*vP))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(Phat-P)*(((sDd*sPd-sPD*vd)*(-(d/y0)-P/x0+Dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((Phat-P)*(vD*vd-sDd^2))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((dhat-d)*(sDd*sPD-sPd*vD))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(dhat-d)*(((sPD*sPd-sDd*vP)*(-(d/y0)-P/x0+Dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((dhat-d)*(vD*vP-sPD^2))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((Phat-P)*(sDd*sPD-sPd*vD))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))    
 end
 export SS
