@@ -36,6 +36,10 @@ function process!(run::Vector{Sample},
     end
     if reject_outliers
         detect_outliers!(run,method)
+    else # clear any flags left by an earlier call
+        for samp in run
+            samp.dat.outlier = falses(size(samp.dat,1))
+        end
     end
     fit = KJfit(method)
     blank!(fit,method,run)
