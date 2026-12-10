@@ -315,8 +315,12 @@ function get_offset(df::AbstractDataFrame;
                     transformation::AbstractString="",
                     num::AbstractString="",
                     den::AbstractString="")
+    nuniquevals = [length(unique(col)) for col in eachcol(df)]
     uniquevals = unique(vec(Matrix(df)))
-    if (length(uniquevals)<2)
+    if minimum(nuniquevals) < 1
+        return 0.0
+    end
+    if minimum(nuniquevals) < 2
         return uniquevals[1] > 0 ? 0.0 : abs(uniquevals[1]) + 1.0
     end
     smallest_two = partialsort(uniquevals,1:2)

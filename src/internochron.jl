@@ -25,7 +25,7 @@ uncertainties are mapped back to linear space with s[x] = x·s[log x].
 # Returns
 - DataFrame with sample names, age and initial-ratio estimates, uncertainties,
     and correlation (for a run), or a 1-by-5 matrix
-    `[x0, s[x0], y0, s[y0], ρ]` (for a single sample)
+    `[x0, s[x0], y0, s[y0], rho]` (for a single sample)
 """
 function internochron(run::Vector{Sample},
                       method::Gmethod,
@@ -108,7 +108,7 @@ end
 
 function x0y02t(x0y0::AbstractDataFrame,
                 method::Gmethod)
-    column_names = ["name", "t", "s[t]" , "y₀", "s[y₀]", "ρ"]
+    column_names = ["name", "t", "s[t]" , "y0", "s[y0]", "rho"]
     out = DataFrame(x0y0,column_names)
     for (i,row) in enumerate(eachrow(x0y0))
         sx0y0 = row["rho"]*row["s[x0]"]*row["s[y0]"]
