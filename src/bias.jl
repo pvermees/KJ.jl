@@ -36,9 +36,6 @@ function fit_bias(run::Vector{Sample},
                   m::Gmethod,
                   c::Calibration,
                   blank::AbstractDataFrame)
-    mass_num = get_proxy_isotope(c.num.ion)
-    mass_den = get_proxy_isotope(c.den.ion)
-    bd = calibration2bd(m,c)
     cruncher_groups = Dict()
     for group in c.standards
         standard = m.groups[group]
@@ -56,9 +53,12 @@ function fit_bias(run::Vector{Sample},
             cruncher_groups[standard] = (y=y,crunchers=crunchers)
         end
     end
+    bd = iratio(m.d.proxy,m.d.ion)
     init = [init_bias(cruncher_groups;bd=bd);
             zeros(m.nbias-1)]
     s = c.mass_shift
+    mass_num = get_mass_num(c.num.ion)
+    mass_den = get_mass_num(c.den.ion)
     objective = (par) -> SS(par,mass_num,mass_den,s,bd,cruncher_groups)
     optimum = Optim.optimize(objective,init)
     fit = Optim.minimizer(optimum)
@@ -94,17 +94,6 @@ function add_bias!(bias::AbstractDict,
     if length(calibration.standards) > 0
         bias_key = channel2element(calibration.num.ion)
         bias[bias_key] = fit_bias(run,method,calibration,blank)
-    end
-end
-
-function calibration2bd(m::Gmethod,
-                        c::Calibration)
-    if c.den.ion == m.D.ion && c.num.ion != m.d.ion
-        return iratio(c.num.ion,m.d.ion)
-    elseif c.num.ion == m.D.ion && c.den.ion != m.d.ion
-        return iratio(m.d.ion,c.den.ion) # flipped
-    else
-        return 1.0
     end
 end
 
@@ -144,8 +133,8 @@ function bias_correction(bias::Bias,
                          num::AbstractString,
                          den::AbstractString,
                          t::AbstractVector)
-    mass_num = get_proxy_isotope(num)
-    mass_den = get_proxy_isotope(den)
+    mass_num = get_mass_num(num)
+    mass_den = get_mass_num(den)
     return bias_correction(bias,mass_num,mass_den;t=t)
 end
 
