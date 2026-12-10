@@ -246,7 +246,7 @@ df = DataFrame(a)
 
 ## Outlier Detection
 
-By default, `KJ` automatically identifies "spikes" in the time resolved data, using a multivariate outlier detection algorithm that fits a multivariate normal distribution to the raw data using the robust minimum covariance determinant (MCD) estimation method. Given this fitted distribution, outliers are flagged by applying "Tukey's fences" to the Mahalanobis distance. Applying this algorithm to some K-Ca data:
+By default, `KJ` automatically identifies "spikes" in the time resolved data, using a multivariate outlier detection algorithm that fits a multivariate normal distribution to the raw data using a robust covariance matrix estimation method. Given this fitted distribution, outliers are flagged by applying "Tukey's fences" to the Mahalanobis distance. Applying this algorithm to some K-Ca data:
 
 ```julia
 channels = ["K39 -> 39", "Ca40 -> 59", "Ca44 -> 63"]

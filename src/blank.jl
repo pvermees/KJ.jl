@@ -61,9 +61,8 @@ function fitPolyBlanks(run::Vector{Sample},nblank::Int)
     channels = getChannels(run)
     nc = length(channels)
     bpar = DataFrame(zeros(nblank,nc),channels)
-    good = .!blk.outlier
     for channel in channels
-        bpar[:,channel] = polyFit(blk.t[good],blk[good,channel],nblank)
+        bpar[:,channel] = polyFit(blk.t,blk[:,channel],nblank)
     end
     return bpar
 end

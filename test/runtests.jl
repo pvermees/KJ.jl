@@ -945,5 +945,3 @@ Plots.closeall()
 @testset "MC-ICP-MS test" begin multicollector_test() end
 @testset "LADR2KJ test" begin LADR2KJtest() end
 @testset "TUI test" begin TUItest() end
-
-# TUI(;logbook="/home/pvermees/Desktop/RbSr.log",reset=true)
