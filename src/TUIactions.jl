@@ -16,6 +16,7 @@ function TUIinit()
         "nblocks" => 1,
         "head2name" => true,
         "day_first" => false,
+        "reject_outliers" => true,
         "format" => "",
         "ICPpath" => "",
         "LApath" => "",
@@ -946,7 +947,8 @@ end
 
 function TUIprocess!(ctrl::AbstractDict)
     println("Fitting the model...")
-    ctrl["fit"] = process!(ctrl["run"],ctrl["method"];setGroup=false)
+    ctrl["fit"] = process!(ctrl["run"],ctrl["method"];setGroup=false,
+                           reject_outliers=Base.get(ctrl,"reject_outliers",true))
     ctrl["priority"]["process"] = false
     println("Done")
     return nothing
@@ -954,18 +956,21 @@ end
 
 function TUIexport2csv(ctrl::AbstractDict,
                        response::AbstractString)
-    tab, out = TUIexportHelper(ctrl["run"], ctrl["method"], ctrl["fit"])
+    tab, out = TUIexportHelper(ctrl["run"], ctrl["method"], ctrl["fit"];
+                               reject_outliers=Base.get(ctrl,"reject_outliers",true))
     fname = splitext(response)[1]*".csv"
     CSV.write(fname,tab)
     return out
 end
 
-function TUIexportHelper(run::Vector{Sample},method::Gmethod,fit::Gfit)
-    tab = averat(run,method,fit)
+function TUIexportHelper(run::Vector{Sample},method::Gmethod,fit::Gfit;
+                         reject_outliers::Bool=false)
+    tab = averat(run,method,fit;reject_outliers=reject_outliers)
     out = "x"
     return tab, out
 end
-function TUIexportHelper(run::Vector{Sample},method::Cmethod,fit::Cfit)
+function TUIexportHelper(run::Vector{Sample},method::Cmethod,fit::Cfit;
+                         other...)
     tab = concentrations(run,method,fit)
     out = "x"
     return tab, out
@@ -973,7 +978,8 @@ end
 
 function TUIexport2json(ctrl::AbstractDict,
                         response::AbstractString)
-    ratios = averat(ctrl["run"],ctrl["method"],ctrl["fit"])
+    ratios = averat(ctrl["run"],ctrl["method"],ctrl["fit"];
+                    reject_outliers=Base.get(ctrl,"reject_outliers",true))
     fname = splitext(response)[1]*".json"
     export2IsoplotR(ratios,ctrl["method"];fname=fname)
     return "xx"
@@ -1182,6 +1188,20 @@ function TUItoggleDayFirst!(ctrl::AbstractDict)
     else
         println("Ambiguous dates (e.g. 06/07/2026) will be read as month/day/year.")
     end
+    return nothing
+end
+
+function TUItoggleOutliers!(ctrl::AbstractDict)
+    ctrl["reject_outliers"] = !Base.get(ctrl,"reject_outliers",true)
+    if ctrl["reject_outliers"]
+        println("Outliers will be removed from the standards before " *
+                "the fractionation fit, and from all the samples when " *
+                "computing the average ratios.")
+    else
+        println("Outliers will not be removed from the fractionation " *
+                "fit or the average ratios.")
+    end
+    ctrl["priority"]["process"] = true
     return nothing
 end
 

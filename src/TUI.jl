@@ -949,6 +949,7 @@ function init_KJtree()
             "g: Define new reference glasses\n" * 
             "n: Configure the file name reader\n" *
             "f: Toggle the day first date reader\n" *
+            "o: Toggle outlier rejection\n" *
             "x: Exit\n" *
             "?: Help",
             help =
@@ -966,7 +967,8 @@ function init_KJtree()
                 "r" => TUIglassTab,
                 "g" => "addGlass",
                 "n" => "head2name",
-                "f" => TUItoggleDayFirst!
+                "f" => TUItoggleDayFirst!,
+                "o" => TUItoggleOutliers!
             )
         ),
         "setNblank" => (

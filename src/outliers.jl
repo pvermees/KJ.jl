@@ -4,8 +4,11 @@
 
 Detect outliers in time-series data using a moving median approach.
 
-For vectors, uses interquartile range (IQR) criterion on deviations from moving median.
-For matrices, uses Mahalanobis distance and minimum covariance determinant (MCD).
+For vectors, uses the interquartile range (IQR) criterion on deviations from
+the moving median. For matrices, computes the residuals from the moving median
+of each column, converts them to robust Mahalanobis distances with the OGK
+estimator (see [`ogk`](@ref)), and flags the distances that exceed the upper
+Tukey fence (Q3 + 1.5 IQR).
 
 # Arguments
 - `vec`/`mat`: Time-series data as vector or matrix
@@ -34,15 +37,69 @@ function detect_outliers(mat::Matrix;
     n = size(mat,1)
     i = moving_median_indices(n;b=b)
     pred = moving_median(mat,i)
-    d = pred .- mat
-    sd = vec(Statistics.std(d, dims=1))
-    z = d ./ transpose(sd) # scaling enhances stability but doesn't affect Mahalanobis distance
-    mcd = fast_mcd(z, num_starts=100)
-    C = cholesky(Symmetric(mcd.scatter_raw))
-    maha = sqrt.(mahalanobis_sq(z, mcd.location, C))
-    return detect_outliers(maha)
+    d = sqrt.(ogk(pred .- mat).d2)
+    return detect_outliers(d;b=b)
 end
 export detect_outliers
+
+# MAD, scaled to be consistent with the standard deviation of a normal
+# distribution. Quantised (low count) data can have a MAD of zero, in which
+# case the scaled mean absolute deviation is used instead. If that is zero too,
+# all values are equal and the scale is set to 1.
+function robust_scale(x::AbstractVector)
+    a = abs.(x .- Statistics.median(x))
+    s = 1.4826 * Statistics.median(a)
+    if s > 0
+        return s
+    end
+    s = 1.2533 * Statistics.mean(a)
+    return s > 0 ? s : 1.0
+end
+
+"""
+    ogk(X)
+
+Orthogonalised Gnanadesikan-Kettenring (OGK) estimate of location and scatter
+of the rows of `X` (n observations × p variables), after Maronna, R.A. and
+Zamar, R.H. (2002) "Robust estimates of location and dispersion for
+high-dimensional datasets", Technometrics 44(4):307-317.
+
+1. Scale each column by its median absolute deviation (MAD).
+2. Estimate each pairwise correlation from the identity
+   cov(x,y) = [s(x+y)² - s(x-y)²]/4, where s is the MAD.
+3. Rotate the data onto the eigenvectors of the resulting matrix, which
+   makes the estimate positive semi-definite.
+4. Take the coordinatewise median and MAD of the rotated scores.
+
+OGK is deterministic and takes O(n p²) time.
+
+# Returns
+A named tuple with the fields
+- `location`: robust location vector
+- `scatter`: robust covariance matrix
+- `d2`: squared robust Mahalanobis distances of the rows of `X`
+"""
+function ogk(X::AbstractMatrix{<:Real})
+    X = Matrix{Float64}(X)
+    p = size(X,2)
+    D = [robust_scale(c) for c in eachcol(X)]
+    Y = X ./ transpose(D)
+    U = Matrix{Float64}(LinearAlgebra.I,p,p)
+    for j in 1:p, k in j+1:p
+        U[j,k] = U[k,j] = (robust_scale(Y[:,j] .+ Y[:,k])^2 -
+                           robust_scale(Y[:,j] .- Y[:,k])^2)/4
+    end
+    E = LinearAlgebra.eigen(LinearAlgebra.Symmetric(U)).vectors
+    Z = Y * E
+    m = [Statistics.median(c) for c in eachcol(Z)]
+    s = [robust_scale(c) for c in eachcol(Z)]
+    d2 = vec(sum(abs2, (Z .- transpose(m)) ./ transpose(s); dims=2))
+    A = D .* E  # maps rotated scores back to the original variables
+    return (location = A * m,
+            scatter = A * LinearAlgebra.Diagonal(s.^2) * transpose(A),
+            d2 = d2)
+end
+export ogk
 
 """
     detect_outliers!(run::Vector{Sample}; channels=getChannels(run), include_samples=false)
