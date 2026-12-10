@@ -1,6 +1,6 @@
 """
-    averat(run::Vector{Sample}, method::Gmethod, fit::Gfit; reject_outliers=false)
-    averat(samp::Sample, method::Gmethod, fit::Gfit; reject_outliers=false)
+    averat(run::Vector{Sample}, method::Gmethod, fit::Gfit)
+    averat(samp::Sample, method::Gmethod, fit::Gfit)
 
 Calculate average ratios for samples using a weighted mean approach.
 
@@ -8,8 +8,6 @@ Calculate average ratios for samples using a weighted mean approach.
 - `run`/`samp`: Vector of samples or single sample
 - `method`: Geochronology method definition
 - `fit`: Fitted fractionation and blank parameters
-- `reject_outliers`: Exclude detected outliers from each sample's calculation
-    (default: false)
 
 # Returns
 - DataFrame with columns: name, P/D ratio, uncertainty, d/D ratio, uncertainty,
@@ -18,8 +16,7 @@ Calculate average ratios for samples using a weighted mean approach.
 """
 function averat(run::Vector{Sample},
                 method::Gmethod,
-                fit::Gfit;
-                reject_outliers::Bool=false)
+                fit::Gfit)
     xlab = method.P.ion * "/" * method.D.ion
     ylab = method.d.ion * "/" * method.D.ion
     column_names = ["name", xlab, "s[" * xlab * "]", ylab, "s[" * ylab * "]", "rho"]
@@ -28,18 +25,15 @@ function averat(run::Vector{Sample},
     for i in 1:ns
         samp = run[i]
         out[i,:name] = samp.sname
-        out[i,2:end] = averat(samp,method,fit;
-                              reject_outliers=reject_outliers)
+        out[i,2:end] = averat(samp,method,fit)
     end
     return out
 end
 
 function averat(samp::Sample,
                 method::Gmethod,
-                fit::Gfit;
-                reject_outliers::Bool=false)
-    a = ACruncher(samp,method,fit;
-                  reject_outliers=reject_outliers)
+                fit::Gfit)
+    a = ACruncher(samp,method,fit)
     init = [sum(a.Phat)/sum(a.Dhat),sum(a.dhat)/sum(a.Dhat)]
     objective = (par) -> LLaverat(par[1],par[2];a...)
     optimum = Optim.optimize(objective,init)
@@ -69,16 +63,10 @@ end
 
 function ACruncher(samp::Sample,
                    method::Gmethod,
-                   fit::Gfit;
-                   reject_outliers::Bool=false)
+                   fit::Gfit)
     c = FCruncher(samp,method,fit)
     ft, hT = ft_hT(fit,method.PAcutoff;c...)
     a = atomic(c,ft,hT)
-    keep = trues(size(a,1))
-    if reject_outliers
-        keep[detect_outliers(Matrix(a))] .= false
-    end
-    a = a[keep,:]
     if Base.get(_KJ,"sweepcov",true)
         # propagate the per-sweep covariance matrices of the signals
         # to the atomic abundances, which are a per-sweep linear
@@ -91,7 +79,7 @@ function ACruncher(samp::Sample,
              sPD = c.spD.*sP,
              sPd = c.spb.*sP.*sd,
              sDd = c.sDb.*sd)
-        E = map(x -> x[keep],E)
+        E = map(x -> x,E)
     else
         S = df2cov(a[:,[:P,:D,:d]])
         E = (vP=S[1,1],vD=S[2,2],vd=S[3,3],

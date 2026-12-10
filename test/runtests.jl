@@ -405,18 +405,14 @@ function averatest(option="Lu-Hf",verbose=false)
                       label="",xlabel="P/D",ylabel="d/D",
                       xaxis=:log,yaxis=:log,legend=:topleft)
     Plots.scatter!(p,PD[.!keep],dD[.!keep];label="",marker=:xcross)
-    ratios_all = averat(myrun,method,fit;reject_outliers=false)
-    ratios_cleaned = averat(myrun,method,fit;reject_outliers=true)
-    Plots.scatter!(p,[ratios_all[1,2]],[ratios_all[1,4]];
+    ratios = averat(myrun,method,fit)
+    Plots.scatter!(p,[ratios[1,2]],[ratios[1,4]];
                    label="averat (without outlier rejection)",
                    marker=:square,ms=5,color=:red)
-    Plots.scatter!(p,[ratios_cleaned[1,2]],[ratios_cleaned[1,4]];
-                   label="averat (with outlier rejection)",
-                   marker=:star5,color=:yellow,ms=10)
     display(p)
-    if verbose println(ratios_cleaned) end
+    if verbose println(ratios) end
     @test p isa Plots.Plot
-    return ratios_cleaned, method
+    return ratios, method
 end
 
 function exporttest()
