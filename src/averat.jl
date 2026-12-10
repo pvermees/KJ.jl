@@ -3,6 +3,7 @@
     averat(samp::Sample, method::Gmethod, fit::Gfit)
 
 Calculate average ratios for samples using a weighted mean approach.
+Sweeps flagged as outliers (e.g. by `process!`) are excluded.
 
 # Arguments
 - `run`/`samp`: Vector of samples or single sample

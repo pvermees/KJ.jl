@@ -10,6 +10,7 @@ coordinates `(x0, y0)` with their uncertainties and correlation. The run method
 converts those coordinates to age and initial-ratio coordinates. The
 intercepts are strictly positive and are fitted as logarithms. Their
 uncertainties are mapped back to linear space with s[x] = x·s[log x].
+Sweeps flagged as outliers (e.g. by `process!`) are excluded.
 
 # Arguments
 - `run`/`samp`: Vector of samples or single sample

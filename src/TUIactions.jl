@@ -956,21 +956,18 @@ end
 
 function TUIexport2csv(ctrl::AbstractDict,
                        response::AbstractString)
-    tab, out = TUIexportHelper(ctrl["run"], ctrl["method"], ctrl["fit"];
-                               reject_outliers=Base.get(ctrl,"reject_outliers",true))
+    tab, out = TUIexportHelper(ctrl["run"], ctrl["method"], ctrl["fit"])
     fname = splitext(response)[1]*".csv"
     CSV.write(fname,tab)
     return out
 end
 
-function TUIexportHelper(run::Vector{Sample},method::Gmethod,fit::Gfit;
-                         reject_outliers::Bool=false)
-    tab = averat(run,method,fit;reject_outliers=reject_outliers)
+function TUIexportHelper(run::Vector{Sample},method::Gmethod,fit::Gfit)
+    tab = averat(run,method,fit)
     out = "x"
     return tab, out
 end
-function TUIexportHelper(run::Vector{Sample},method::Cmethod,fit::Cfit;
-                         other...)
+function TUIexportHelper(run::Vector{Sample},method::Cmethod,fit::Cfit)
     tab = concentrations(run,method,fit)
     out = "x"
     return tab, out
@@ -978,8 +975,7 @@ end
 
 function TUIexport2json(ctrl::AbstractDict,
                         response::AbstractString)
-    ratios = averat(ctrl["run"],ctrl["method"],ctrl["fit"];
-                    reject_outliers=Base.get(ctrl,"reject_outliers",true))
+    ratios = averat(ctrl["run"],ctrl["method"],ctrl["fit"])
     fname = splitext(response)[1]*".json"
     export2IsoplotR(ratios,ctrl["method"];fname=fname)
     return "xx"
@@ -1194,12 +1190,12 @@ end
 function TUItoggleOutliers!(ctrl::AbstractDict)
     ctrl["reject_outliers"] = !Base.get(ctrl,"reject_outliers",true)
     if ctrl["reject_outliers"]
-        println("Outliers will be removed from the standards before " *
-                "the fractionation fit, and from all the samples when " *
-                "computing the average ratios.")
+        println("Outliers will be flagged in all standards and samples " *
+                "when fitting the model, and excluded from the fractionation " *
+                "fit, the average ratios and the internal isochrons.")
     else
         println("Outliers will not be removed from the fractionation " *
-                "fit or the average ratios.")
+                "fit, the average ratios or the internal isochrons.")
     end
     ctrl["priority"]["process"] = true
     return nothing
