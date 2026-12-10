@@ -20,6 +20,7 @@ Tukey fence (Q3 + 1.5 IQR).
 function detect_outliers(vec::AbstractVector;
                          b::Int=2)
     n = length(vec)
+    if n < 2*b+1 return Int[] end
     i = moving_median_indices(n;b=b)
     pred = moving_median(vec,i)
     d = pred .- vec
@@ -35,6 +36,7 @@ end
 function detect_outliers(mat::Matrix;
                          b::Int=2)
     n = size(mat,1)
+    if n < 2*b+1 return Int[] end
     i = moving_median_indices(n;b=b)
     pred = moving_median(mat,i)
     d = sqrt.(ogk(pred .- mat).d2)
@@ -119,7 +121,7 @@ in the blank and signal windows of the selected samples.
 """
 function detect_outliers!(run::Vector{Sample};
                           channels::AbstractVector=getChannels(run),
-                          include_samples::Bool=false)
+                          include_samples::Bool=true)
     for samp in run
         samp.dat.outlier = falses(size(samp.dat,1))
         if samp.group !== "sample" || include_samples
@@ -132,7 +134,7 @@ function detect_outliers!(run::Vector{Sample};
 end
 function detect_outliers!(run::Vector{Sample}, 
                           method::KJmethod;
-                          include_samples::Bool=false)
+                          include_samples::Bool=true)
     ch = getChannels(method)
     detect_outliers!(run;channels=ch,include_samples=include_samples)
 end
