@@ -10,7 +10,7 @@ function channel2proxy(channel::AbstractString;
         return nothing
     end
     matching_element = argmax(length,matching_elements)
-    matching_isotope = get_proxy_isotope(channel;element=matching_element)
+    matching_isotope = get_mass_num(channel;element=matching_element)
     if isnothing(matching_isotope)
         return nothing
     else
@@ -18,8 +18,8 @@ function channel2proxy(channel::AbstractString;
     end
 end
 
-function get_proxy_isotope(channel::AbstractString;
-                           element::AbstractString=channel2element(channel))
+function get_mass_num(channel::AbstractString;
+                      element::AbstractString=channel2element(channel))
     all_isotopes = _KJ["nuclides"][element]
     matching_isotope = filter(x -> occursin(string(x), channel), all_isotopes)
     if length(matching_isotope) > 0

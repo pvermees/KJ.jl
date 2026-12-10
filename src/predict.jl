@@ -66,7 +66,7 @@ function predict(samp::Sample,
                              cruncher.t)
         standard = method.groups[samp.group]
         y = get_bias_truth(method,calibration,standard)
-        bd = calibration2bd(method,calibration)
+        bd = iratio(method.d.proxy,method.d.ion)
         out = predict(mf,y,bd;cruncher...)
         if !generic_names
             generic_to_specific_pred_names!(out,calibration)
