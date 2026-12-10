@@ -68,7 +68,7 @@ function ACruncher(samp::Sample,
     c = FCruncher(samp,method,fit)
     ft, hT = ft_hT(fit,method.PAcutoff;c...)
     a = atomic(c,ft,hT)
-    if Base.get(_KJ,"sweepcov",true)
+    if method.sweepcov
         # propagate the per-sweep covariance matrices of the signals
         # to the atomic abundances, which are a per-sweep linear
         # transformation of them (see atomic)

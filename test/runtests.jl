@@ -677,9 +677,7 @@ function sweepcovtest(;n=250,nsim=50)
     end
     @test all(abs.(Statistics.median(vratio,dims=3) .- 1) .< 0.15)
     @test abs(Statistics.median(cratio) - 1) < 0.2
-    KJ._KJ["sweepcov"] = false
-    E = sweepcov(mu,blank)
-    KJ._KJ["sweepcov"] = true
+    E = sweepcov(mu,blank;persweep=false)
     @test all(E.v1 .== KJ.df2cov(mu)[1,1])
 end
 

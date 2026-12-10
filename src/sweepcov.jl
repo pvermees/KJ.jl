@@ -1,5 +1,5 @@
 """
-    sweepcov(net::AbstractMatrix, blank::AbstractMatrix)
+    sweepcov(net::AbstractMatrix, blank::AbstractMatrix; persweep=true)
 
 Estimate a separate covariance matrix for every sweep (row) of the three
 blank-corrected signals in the columns of `net`, given the corresponding
@@ -29,7 +29,7 @@ example, `ρ_1 = 0.3` (with `ρ_2 = ρ_1²`) underestimates the variance by abou
 37%. This bias is not corrected here.
 
 Falls back to the constant covariance matrix of `df2cov` when
-`_KJ["sweepcov"]` is `false`, when there are fewer than 10 sweeps, or
+`persweep` is `false`, when there are fewer than 10 sweeps, or
 when the estimates are not finite or not positive.
 
 # Returns
@@ -37,10 +37,11 @@ when the estimates are not finite or not positive.
   covariances
 """
 function sweepcov(net::AbstractMatrix,
-                  blank::AbstractMatrix)
+                  blank::AbstractMatrix;
+                  persweep::Bool=true)
     ns, nc = size(net)
     fallback = () -> covmat2vectors(df2cov(Matrix(net)),ns)
-    if !Base.get(_KJ,"sweepcov",true) || ns < 10 || nc != 3
+    if !persweep || ns < 10 || nc != 3
         return fallback()
     end
     m = hcat([loo_runmedian(net[:,j]) for j in 1:nc]...)

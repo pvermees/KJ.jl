@@ -202,6 +202,9 @@ Geochronology method definition for parent-daughter isotope dating systems.
 - `PAcutoff`: Cutoff for analog vs counting mode (default: Inf)
 - `fity0`: Treat the isochron intercepts (y0) of the age standards as free
   parameters (default: false)
+- `sweepcov`: Estimate a separate covariance matrix for every sweep (see
+  `sweepcov`); if false, use one constant covariance matrix per sample
+  (default: true)
 """
 @kwdef mutable struct Gmethod <: KJmethod
     name::String = "U-Pb"
@@ -217,6 +220,7 @@ Geochronology method definition for parent-daughter isotope dating systems.
     nbias::Int = 1
     PAcutoff::Float64 = Inf
     fity0::Bool = true
+    sweepcov::Bool = true
 end
 export Gmethod
 

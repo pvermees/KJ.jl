@@ -278,7 +278,8 @@ function FCruncher(samp::Sample,
     else
         mf = ones(length(t))
     end
-    E = sweepcov(hcat(pmb,Dmb,bmb),hcat(bpt,bDt,bbt))
+    E = sweepcov(hcat(pmb,Dmb,bmb),hcat(bpt,bDt,bbt);
+                 persweep=method.sweepcov)
     vp = E.v1
     vD = E.v2
     vb = E.v3

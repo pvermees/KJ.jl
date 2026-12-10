@@ -11,7 +11,6 @@ function init_KJ!()
     _KJ["tree"] = init_KJtree()
     _KJ["ctrl"] = nothing
     _KJ["extensions"] = nothing
-    _KJ["sweepcov"] = true # see sweepcov.jl
 end
 
 function init_methods(csv::AbstractString=joinpath(@__DIR__,"../settings/methods.csv"))
