@@ -86,5 +86,5 @@ function ACruncher(samp::Sample,
         E = (vP=S[1,1],vD=S[2,2],vd=S[3,3],
              sPD=S[1,2],sPd=S[1,3],sDd=S[2,3])
     end
-    return (T=c.T,Phat=a.P,Dhat=a.D,dhat=a.d,E...)
+    return (Phat=a.P,Dhat=a.D,dhat=a.d,E...)
 end
