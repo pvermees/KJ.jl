@@ -45,30 +45,49 @@ function internoplot(samp::Sample,
                      titlefontsize::Integer=10,
                      y0prior::Real=NaN,
                      sy0prior::Real=Inf,
+                     residuals::Bool=false,
+                     cpalette=:viridis,
                      plot_options...)
-    a = atomic(samp,method,fit)
     x0, sx0, y0, sy0, rx0y0 = internochron(samp,method,fit;
                                            y0=y0prior,sy0=sy0prior)
-    E = [ [sx0^2 rx0y0*sx0*sy0 ]
-          [rx0y0*sx0*sy0 sy0^2 ] ]
-    xlab = method.P.ion * "/" * method.D.ion
-    ylab = method.d.ion * "/" * method.D.ion
-    p = internoplot(x0,y0,E,a.P,a.D,a.d;
-                    legend=legend,nsigma=nsigma,
-                    xlab=xlab,ylab=ylab,plot_options...)
-    ty0 = x0y02t(x0,y0,E,method.name)
-    sdig = 2
-    tdig = ceil(Int,log10(ty0.t/ty0.st)) + sdig
-    tstring = "t = " *
-        string(round(ty0.t,sigdigits=tdig)) * "±" *
-        string(round(ty0.st,sigdigits=sdig)) * "Ma"
-    Plots.annotate!(Plots.xlims(p)[2],
-                    Plots.ylims(p)[2],
-                    Plots.text(tstring,:right,titlefontsize))
-    if method.name=="U-Pb"
-        add_concordia_line!(p)
+    if residuals
+        a = ACruncher(samp,method,fit)
+        P = getP(x0,y0;a...)
+        d = getd(x0,y0;a...)
+        D = P/x0 + d/y0
+        cols = Plots.palette(cpalette,3)
+        p = Plots.scatter(a.T,a.Phat;
+                          label="P",markercolor=cols[1],plot_options...)
+        Plots.scatter!(a.T,a.Dhat;
+                       label="D",markercolor=cols[2],plot_options...)
+        Plots.scatter!(a.T,a.dhat;
+                       label="d",markercolor=cols[3],plot_options...)
+        Plots.plot!(p,a.T,P;label="",linecolor=:black)
+        Plots.plot!(p,a.T,D;label="",linecolor=:black)
+        Plots.plot!(p,a.T,d;label="",linecolor=:black)
+    else
+        E = [ [sx0^2 rx0y0*sx0*sy0 ]
+            [rx0y0*sx0*sy0 sy0^2 ] ]
+        xlab = method.P.ion * "/" * method.D.ion
+        ylab = method.d.ion * "/" * method.D.ion
+        a = atomic(samp,method,fit)
+        p = internoplot(x0,y0,E,a.P,a.D,a.d;
+                        legend=legend,nsigma=nsigma,
+                        xlab=xlab,ylab=ylab,plot_options...)
+        ty0 = x0y02t(x0,y0,E,method.name)
+        sdig = 2
+        tdig = ceil(Int,log10(ty0.t/ty0.st)) + sdig
+        tstring = "t = " *
+            string(round(ty0.t,sigdigits=tdig)) * "±" *
+            string(round(ty0.st,sigdigits=sdig)) * "Ma"
+        Plots.annotate!(Plots.xlims(p)[2],
+                        Plots.ylims(p)[2],
+                        Plots.text(tstring,:right,titlefontsize))
+        if method.name=="U-Pb"
+            add_concordia_line!(p)
+        end
+        Plots.title!(title;titlefontsize=titlefontsize)
     end
-    Plots.title!(title;titlefontsize=titlefontsize)
     return p
 end
 

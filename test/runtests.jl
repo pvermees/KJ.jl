@@ -512,7 +512,8 @@ function internochrontest(show=true)
     isochron = internochron(myrun,method,fit)
     CSV.write(joinpath("output","isochron.csv"),isochron)
     if show
-        p = internoplot(myrun[4],method,fit;y0prior=3.55,sy0prior=0.1)
+        p = internoplot(myrun[4],method,fit;
+                        y0prior=3.55,sy0prior=0.1,residuals=true)
         @test p isa Plots.Plot
         display(p)
     end
