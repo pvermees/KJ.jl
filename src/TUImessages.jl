@@ -340,14 +340,17 @@ function TUIexportFormatMessage(ctrl::AbstractDict)
     return TUIexportFormatMessage(ctrl["method"])
 end
 function TUIexportFormatMessage(method::Gmethod)
-    msg = "c: Export to .csv\n" 
-    msg *= "j: Export to .json\n"
+    msg = "j: Export average ratios to .json\n"
+    msg *= "c: Export average ratios to .csv\n" 
+    msg *= "i: Export internal isochrons to .csv\n"
+    msg *= "t: Export time-resolved estimates to a folder\n"
     msg *= "x: Exit\n"
     msg *= "?: Help"
     return msg
 end
 function TUIexportFormatMessage(method::Cmethod)
-    msg = "c: Export to .csv\n" 
+    msg = "c: Export average concentrations to .csv\n" 
+    msg *= "t: Export time-resolved estimates to a folder\n"
     msg *= "x: Exit\n"
     msg *= "?: Help"
     return msg

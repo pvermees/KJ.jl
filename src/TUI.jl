@@ -895,18 +895,16 @@ function init_KJtree()
             "samples names as row names, for futher processing " * 
             "in Excel, say; or export to a .json format that " * 
             "can be opened in an online or offline instance " * 
-            "of IsoplotRgui.",
+            "of IsoplotRgui. Alternatively, export the internal " * 
+            "isochrons of all the samples to a .csv file, or the " * 
+            "time-resolved estimates of each sample to a separate " * 
+            ".csv file.",
             action = Dict(
+                "j" => "json",
                 "c" => "csv",
-                "j" => "json"
+                "i" => TUIexportInternochron!,
+                "t" => "timeresolved"
             )
-        ),
-        "csv" => (
-            message = "Enter the path and name of the .csv " * 
-            "file (? for help, x to exit):",
-            help = "Provide the file name with or without " * 
-            "the .csv extension.",
-            action = TUIexport2csv
         ),
         "json" => (
             message = "Enter the path and name of the " * 
@@ -914,6 +912,13 @@ function init_KJtree()
             help = "Provide the file name with or without " * 
             "the .json extension.",
             action = TUIexport2json
+        ),
+        "csv" => (
+            message = "Enter the path and name of the .csv " * 
+            "file (? for help, x to exit):",
+            help = "Provide the file name with or without " * 
+            "the .csv extension.",
+            action = TUIexport2csv
         ),
         "log" => (
             message =
@@ -1102,8 +1107,6 @@ function init_KJtree()
         "extra" => (
             message =
             "b: Plot the blanks\n" *
-            "i: Export internal isochrons\n" *
-            "t: Time-resolved estimates\n" *
             "m: Maps\n" *
             "x: Exit\n" * 
             "?: Help",
@@ -1112,8 +1115,6 @@ function init_KJtree()
             "they will tend to put their options in this menu",
             action = Dict(
                 "b" => TUIviewBlanks!,
-                "i" => "internocsv",
-                "t" => "timeresolved",
                 "m" => TUImapper
             )
         ),

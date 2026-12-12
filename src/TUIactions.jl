@@ -805,12 +805,12 @@ function TUIinternochronFit!(ctrl::AbstractDict)
     return "internoy0"
 end
 function TUIinternochronPlot!(ctrl::AbstractDict)
-    ctrl["cache"] = "internochron"
+    ctrl["cache"] = "isochron"
     return "internoy0"
 end
 
 function TUIatomicPlotter(ctrl::AbstractDict)
-    if ctrl["atomic"] == "internochron"
+    if ctrl["atomic"] == "isochron"
         return TUInternochron(ctrl)
     end
     fit = ctrl["fit"]
@@ -1038,6 +1038,14 @@ function TUIprocess!(ctrl::AbstractDict)
     return nothing
 end
 
+function TUIexport2json(ctrl::AbstractDict,
+                        response::AbstractString)
+    ratios = averat(ctrl["run"],ctrl["method"],ctrl["fit"])
+    fname = splitext(response)[1]*".json"
+    export2IsoplotR(ratios,ctrl["method"];fname=fname)
+    return "xx"
+end
+
 function TUIexport2csv(ctrl::AbstractDict,
                        response::AbstractString)
     tab, out = TUIexportHelper(ctrl["run"], ctrl["method"], ctrl["fit"])
@@ -1048,21 +1056,13 @@ end
 
 function TUIexportHelper(run::Vector{Sample},method::Gmethod,fit::Gfit)
     tab = averat(run,method,fit)
-    out = "x"
+    out = "xx"
     return tab, out
 end
 function TUIexportHelper(run::Vector{Sample},method::Cmethod,fit::Cfit)
     tab = concentrations(run,method,fit)
-    out = "x"
+    out = "xx"
     return tab, out
-end
-
-function TUIexport2json(ctrl::AbstractDict,
-                        response::AbstractString)
-    ratios = averat(ctrl["run"],ctrl["method"],ctrl["fit"])
-    fname = splitext(response)[1]*".json"
-    export2IsoplotR(ratios,ctrl["method"];fname=fname)
-    return "xx"
 end
 
 function TUIimportLog!(ctrl::AbstractDict,
@@ -1345,13 +1345,11 @@ end
 function TUIsetInternoY0!(ctrl::AbstractDict,
                           response::AbstractString)
     if strip(response) == "" # keep the current value
-        TUIapplyInternochronCache!(ctrl)
-        return "xx"
+        return TUIapplyInternochronCache!(ctrl)
     elseif strip(response) == "n"
         ctrl["y0prior"] = (y0=NaN,sy0=Inf)
         println("Removed the prior on the internal isochron intercepts (y0).")
-        TUIapplyInternochronCache!(ctrl)
-        return "xx"
+        return TUIapplyInternochronCache!(ctrl)
     end
     parts = split(response,',')
     if length(parts) != 2
@@ -1370,19 +1368,33 @@ function TUIsetInternoY0!(ctrl::AbstractDict,
     ctrl["y0prior"] = (y0=y0,sy0=sy0)
     println("The internal isochron intercepts (y0) will be anchored to " *
             string(y0) * " ± " * string(sy0) * " (1σ).")
-    TUIapplyInternochronCache!(ctrl)
+    return TUIapplyInternochronCache!(ctrl)
+end
+
+# Carry out the action that was cached before the y0 prompt:
+# either switch to the internal isochron view that was cached by
+# TUIinternochronFit! or TUIinternochronPlot! and plot it, or
+# continue to the .csv export cached by TUIexportInternochron!.
+# Returns the next step of the TUI.
+function TUIapplyInternochronCache!(ctrl::AbstractDict)
+    cache = ctrl["cache"]
+    ctrl["cache"] = nothing
+    if cache == "internocsv"
+        pop!(ctrl["chain"]) # replace "internoy0" with "internocsv"
+        return "internocsv"
+    end
+    if cache in ("internochron","isochron")
+        ctrl["atomic"] = cache
+    end
+    TUIplotter(ctrl)
     return "xx"
 end
 
-# Switch to the internal isochron view that was cached by
-# TUIinternochronFit! or TUIinternochronPlot!, and plot it
-function TUIapplyInternochronCache!(ctrl::AbstractDict)
-    if ctrl["cache"] in ("internochron","internochron")
-        ctrl["atomic"] = ctrl["cache"]
-        ctrl["cache"] = nothing
-    end
-    TUIplotter(ctrl)
-    return nothing
+# The .csv export of the internal isochrons is cached until the
+# user has answered the y0 prompt (see TUIsetInternoY0!)
+function TUIexportInternochron!(ctrl::AbstractDict)
+    ctrl["cache"] = "internocsv"
+    return "internoy0"
 end
 
 function internochron2csv(ctrl::AbstractDict,
@@ -1419,7 +1431,7 @@ function TUItimeresolved2csv(ctrl::AbstractDict,
         df = CSVhelper(samp,ctrl["method"],ctrl["fit"])
         CSV.write(path,df)
     end
-    return "x"
+    return "xx"
 end
 
 function TUImapper(ctrl::AbstractDict)
