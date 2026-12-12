@@ -57,10 +57,9 @@ function LLaverat(x::Real,
                   sPd::Union{Real,AbstractVector},
                   sDd::Union{Real,AbstractVector},
                   other...)
-    D = getD(x,y;Phat=Phat,Dhat=Dhat,dhat=dhat,vP=vP,vD=vD,vd=vd,
-                   sPD=sPD,sPd=sPd,sDd=sDd)
-    SS = @. (D*y-dhat)*(((vD*vP-sPD^2)*(D*y-dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((sDd*sPD-sPd*vD)*(D*x-Phat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((D-Dhat)*(sPD*sPd-sDd*vP))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(D-Dhat)*(((sPD*sPd-sDd*vP)*(D*y-dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((sDd*sPd-sPD*vd)*(D*x-Phat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((D-Dhat)*(vP*vd-sPd^2))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(D*x-Phat)*(((sDd*sPD-sPd*vD)*(D*y-dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((vD*vd-sDd^2)*(D*x-Phat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((D-Dhat)*(sDd*sPd-sPD*vd))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))
-    return sum(@. SS/2)
+    D = getD(x,y;Phat=Phat,Dhat=Dhat,dhat=dhat,vP=vP,vD=vD,vd=vd,sPD=sPD,sPd=sPd,sDd=sDd)
+    S = SS(x,y,D;Phat=Phat,Dhat=Dhat,dhat=dhat,vP=vP,vD=vD,vd=vd,sPD=sPD,sPd=sPd,sDd=sDd)
+    return sum(@. S/2)
 end
 
 """
