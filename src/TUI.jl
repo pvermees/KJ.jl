@@ -626,18 +626,29 @@ function init_KJtree()
         ),
         "atomic" => (
             message =
-            "Choose what to plot:\n" * 
-            "1: Raw signals\n" * 
-            "2: Atomic abundances with average fits\n" * 
-            "3: Atomic abundances with internal isochron fits\n" * 
+            "Choose what to plot:\n" *
+            "s: Raw signals\n" *
+            "a: Average fits\n" *
+            "i: Internal isochron fits\n" *
+            "r: Internal isochron plots\n" *
             "x: Exit\n" * 
             "?: Help",
             help =
             "Compare the atomic abundance estimates of the parent (P), " * 
             "daughter (D) and sister (d) isotopes with the predictions " * 
             "of their average P/D and d/D ratios, or with those of an " * 
-            "internal isochron fit through the sweeps of the sample.",
-            action = TUIatomic!
+            "internal isochron fit through the sweeps of the sample. " * 
+            "Or plot the internal isochrons themselves. The two " * 
+            "internal isochron options let you constrain the " * 
+            "y-intercepts (y0) of the isochrons with a Gaussian prior, " * 
+            "which stabilises the fit of spots with little spread in " * 
+            "their parent/daughter ratios.",
+            action = Dict(
+                "s" => TUIatomicSignals!,
+                "a" => TUIatomicAverat!,
+                "i" => TUIinternochronFit!,
+                "r" => TUIinternochronPlot!
+            )
         ),
         "goto" => (
             message = "Enter the number of the sample to plot " * 
@@ -1091,7 +1102,7 @@ function init_KJtree()
         "extra" => (
             message =
             "b: Plot the blanks\n" *
-            "i: Internal isochrons\n" *
+            "i: Export internal isochrons\n" *
             "t: Time-resolved estimates\n" *
             "m: Maps\n" *
             "x: Exit\n" * 
@@ -1101,67 +1112,20 @@ function init_KJtree()
             "they will tend to put their options in this menu",
             action = Dict(
                 "b" => TUIviewBlanks!,
-                "i" => "internochron",
+                "i" => "internocsv",
                 "t" => "timeresolved",
                 "m" => TUImapper
             )
         ),
-        "internochron" => (
-            message =
-            "p: Plot\n" *
-            "e: Export\n" *
-            "a: Anchor y0\n" *
-            "x: Exit\n" *
-            "?: Help",
-            help =
-            "Plot the internal isochron for a single laser spot " *
-            "or export all the spots to a .csv file. Optionally, " *
-            "constrain the y-intercepts (y0) of the isochrons with " *
-            "a Gaussian prior, which stabilises the fit of spots " *
-            "with little spread in their parent/daughter ratios.",
-            action = Dict(
-                "p" => TUInternochronViewer!,
-                "e" => "internocsv",
-                "a" => "internoy0"
-            )
-        ),
         "internoy0" => (
-            message =
-            "Enter the mean and standard deviation of y0 " *
-            "as y0,s[y0], or 'n' to remove the prior " *
-            "(? for help, x to exit):",
+            message = TUIinternoY0Message,
             help =
             "y0 is the y-intercept of the inverse isochron " *
             "(i.e. the initial d/D ratio). The prior is applied " *
             "to every laser spot in the session. Type 'n' to " *
-            "remove the prior and let KJ estimate y0 from the data.",
+            "remove the prior and let KJ estimate y0 from the data, " *
+            "or press Enter to keep the current value.",
             action = TUIsetInternoY0!
-        ),
-        "internoview" => (
-            message =
-            "n: Next\n" *
-            "p: Previous\n" *
-            "g: Go to\n" *
-            "t: Tabulate all the samples in the session\n" *
-            "x: Exit\n" *
-            "?: Help",
-            help =
-            "It is useful to view the outcome of the internal isochron " *
-            "regression to ensure that the results are sensible and that the " *
-            "algorithm did not get stuck in a local minimum.",
-            action = Dict(
-                "n" => TUInternochron_next!,
-                "p" => TUInternochron_previous!,
-                "g" => "internogoto",
-                "t" => TUItabulate
-            )
-        ),
-        "internogoto" => (
-            message =
-            "Enter the number of the sample to plot " *
-            "(? for help, x to exit):",
-            help = "Jump to a specific analysis.",
-            action = TUInternochron_goto!
         ),
         "internocsv" => (
             message =

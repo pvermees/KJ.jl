@@ -787,19 +787,32 @@ function TUIatomic(ctrl::AbstractDict)
     return TUIplotter(ctrl)
 end
 
-function TUIatomic!(ctrl::AbstractDict,
-                    response::AbstractString)
-    modes = Dict("1" => "", "2" => "averat", "3" => "internochron")
-    if !haskey(modes,response)
-        println("Invalid option.")
-        return nothing
-    end
-    ctrl["atomic"] = modes[response]
+# Actions of the "atomic" menu
+function TUIatomicSignals!(ctrl::AbstractDict)
+    ctrl["atomic"] = ""
     TUIplotter(ctrl)
     return "x"
 end
+function TUIatomicAverat!(ctrl::AbstractDict)
+    ctrl["atomic"] = "averat"
+    TUIplotter(ctrl)
+    return "x"
+end
+# The internal isochron views are cached until the user has
+# answered the y0 prompt (see TUIsetInternoY0!)
+function TUIinternochronFit!(ctrl::AbstractDict)
+    ctrl["cache"] = "internochron"
+    return "internoy0"
+end
+function TUIinternochronPlot!(ctrl::AbstractDict)
+    ctrl["cache"] = "internochron"
+    return "internoy0"
+end
 
 function TUIatomicPlotter(ctrl::AbstractDict)
+    if ctrl["atomic"] == "internochron"
+        return TUInternochron(ctrl)
+    end
     fit = ctrl["fit"]
     samp = ctrl["run"][ctrl["i"]]
     opts = (den=TUIatomicDen(ctrl),
@@ -1319,32 +1332,6 @@ function TUIclear!(ctrl::AbstractDict)
     return nothing
 end
 
-function TUInternochronViewer!(ctrl::AbstractDict)
-    TUInternochron(ctrl)
-    return "internoview"
-end
-
-function TUInternochron_next!(ctrl::AbstractDict)
-    ctrl["i"] += 1
-    if ctrl["i"]>length(ctrl["run"]) ctrl["i"] = 1 end
-    return TUInternochron(ctrl)
-end
-
-function TUInternochron_previous!(ctrl::AbstractDict)
-    ctrl["i"] -= 1
-    if ctrl["i"]<1 ctrl["i"] = length(ctrl["run"]) end
-    return TUInternochron(ctrl)
-end
-
-function TUInternochron_goto!(ctrl::AbstractDict,
-                              response::AbstractString)
-    ctrl["i"] = parse(Int,response)
-    if ctrl["i"]>length(ctrl["run"]) ctrl["i"] = 1 end
-    if ctrl["i"]<1 ctrl["i"] = length(ctrl["run"]) end
-    TUInternochron(ctrl)
-    return "x"
-end
-
 function TUInternochron(ctrl::AbstractDict)
     samp = ctrl["run"][ctrl["i"]]
     prior = ctrl["y0prior"]
@@ -1357,10 +1344,14 @@ end
 
 function TUIsetInternoY0!(ctrl::AbstractDict,
                           response::AbstractString)
-    if strip(response) == "n"
+    if strip(response) == "" # keep the current value
+        TUIapplyInternochronCache!(ctrl)
+        return "xx"
+    elseif strip(response) == "n"
         ctrl["y0prior"] = (y0=NaN,sy0=Inf)
         println("Removed the prior on the internal isochron intercepts (y0).")
-        return "x"
+        TUIapplyInternochronCache!(ctrl)
+        return "xx"
     end
     parts = split(response,',')
     if length(parts) != 2
@@ -1379,7 +1370,19 @@ function TUIsetInternoY0!(ctrl::AbstractDict,
     ctrl["y0prior"] = (y0=y0,sy0=sy0)
     println("The internal isochron intercepts (y0) will be anchored to " *
             string(y0) * " ± " * string(sy0) * " (1σ).")
-    return "x"
+    TUIapplyInternochronCache!(ctrl)
+    return "xx"
+end
+
+# Switch to the internal isochron view that was cached by
+# TUIinternochronFit! or TUIinternochronPlot!, and plot it
+function TUIapplyInternochronCache!(ctrl::AbstractDict)
+    if ctrl["cache"] in ("internochron","internochron")
+        ctrl["atomic"] = ctrl["cache"]
+        ctrl["cache"] = nothing
+    end
+    TUIplotter(ctrl)
+    return nothing
 end
 
 function internochron2csv(ctrl::AbstractDict,
@@ -1388,7 +1391,7 @@ function internochron2csv(ctrl::AbstractDict,
     tab = internochron(ctrl["run"],ctrl["method"],ctrl["fit"];
                        y0=prior.y0,sy0=prior.sy0)
     CSV.write(fname,tab)
-    return "xx"
+    return "x"
 end
 
 function CSVhelper(samp::Sample,

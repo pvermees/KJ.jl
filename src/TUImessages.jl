@@ -353,6 +353,16 @@ function TUIexportFormatMessage(method::Cmethod)
     return msg
 end
 
+function TUIinternoY0Message(ctrl::AbstractDict)
+    prior = ctrl["y0prior"]
+    current = isnan(prior.y0) ? "none" :
+        string(prior.y0) * "," * string(prior.sy0)
+    msg = "Enter either the mean and standard deviation of the internal isochron intercepts as y0,s[y0]; " *
+    "'n' to remove the prior; or [Enter] to keep the current value. " *
+    "(current value = " * current * ", ? for help, x to cancel):"
+    return msg
+end
+
 function TUIsetNblankMessage(ctrl::AbstractDict)
     msg = "Enter an integer (current value = " *
     string(ctrl["method"].nblank) * ", ? for help, x to exit):"
