@@ -603,6 +603,7 @@ function init_KJtree()
             "s: Select signal window(s)\n" *
             "m: Move selection windows\n" * 
             "d: Choose a data transformation\n" * 
+            "a: Toggle between signals and atomic estimates\n" * 
             "x: Exit\n" * 
             "?: Help",
             help =
@@ -619,7 +620,8 @@ function init_KJtree()
                 "b" => "Bwin",
                 "s" => "Swin",
                 "m" => "moveWin",
-                "d" => "transformation"
+                "d" => "transformation",
+                "a" => TUIatomic
             )
         ),
         "goto" => (

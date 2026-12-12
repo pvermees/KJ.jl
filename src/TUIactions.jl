@@ -25,6 +25,7 @@ function TUIinit()
         "fit" => nothing,
         "i" => 1,
         "den" => "",
+        "atomic" => false,
         "transformation" => "sqrt",
         "mapcolumn" => 2,
         "clims" => (),
@@ -48,6 +49,7 @@ end
 function TUIread(ctrl::AbstractDict)
     ctrl["i"] = 1
     ctrl["fit"] = nothing
+    ctrl["atomic"] = false
     ctrl["priority"]["process"] = true
     if ctrl["template"]
         if ctrl["multifile"]
@@ -746,6 +748,9 @@ function TUItitle(ctrl::AbstractDict)
 end
 
 function TUIplotter(ctrl::AbstractDict)
+    if Base.get(ctrl,"atomic",false) && !emptyFit(ctrl["fit"])
+        return TUIatomicPlotter(ctrl)
+    end
     if isnothing(ctrl["method"])
         p = plot(ctrl["run"][ctrl["i"]];
                  den=ctrl["den"],
@@ -764,6 +769,54 @@ function TUIplotter(ctrl::AbstractDict)
     end
     display(p)
     return nothing
+end
+
+# Toggle between the signal plot and the atomic abundance estimates
+function TUIatomic(ctrl::AbstractDict)
+    if emptyFit(ctrl["fit"])
+        println("You must process the data first before you can " *
+                "view the atomic abundance estimates.")
+        return nothing
+    end
+    ctrl["atomic"] = !Base.get(ctrl,"atomic",false)
+    return TUIplotter(ctrl)
+end
+
+function TUIatomicPlotter(ctrl::AbstractDict)
+    fit = ctrl["fit"]
+    samp = ctrl["run"][ctrl["i"]]
+    den = TUIatomicDen(ctrl)
+    if fit isa Gfit
+        p = plot_averat_residuals(samp,ctrl["method"],fit;
+                                  den=den,
+                                  transformation=ctrl["transformation"],
+                                  title=TUItitle(ctrl))
+    elseif fit isa Cfit
+        p = plot_concentration_residuals(samp,ctrl["method"],fit;
+                                         den=den,
+                                         transformation=ctrl["transformation"],
+                                         title=TUItitle(ctrl))
+    end
+    display(p)
+    return nothing
+end
+
+# Translate the denominator channel of the TUI into a column name
+# of the atomic abundance plot
+function TUIatomicDen(ctrl::AbstractDict)
+    den = ctrl["den"]
+    method = ctrl["method"]
+    if den == "" || !(method isa Gmethod)
+        return den
+    end
+    for pairing in (method.P,method.D,method.d)
+        if pairing.channel == den
+            return pairing.ion
+        end
+    end
+    println(den * " has no atomic equivalent; " *
+            "plotting without denominator.")
+    return ""
 end
 
 function TUIaddPAline!(p,cutoff::AbstractFloat)
@@ -1028,6 +1081,7 @@ function TUIopenTemplate!(ctrl::AbstractDict,
             TUIsetGroups!(ctrl) 
         end
         ctrl["fit"] = nothing
+        ctrl["atomic"] = false
         ctrl["template"] = true
     end
     return "xx"
