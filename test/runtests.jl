@@ -49,8 +49,8 @@ function blanktest(;myrun=loadtest(),
     blk0 = fitBlanks(myrun;nblank=0)
     blk2 = fitBlanks(myrun;nblank=2)
     if doplot
-        p0 = KJ.plot(blk0,myrun;title="piecewise")
-        p2 = KJ.plot(blk2,myrun;title="polynomial")
+        p0 = KJ.plot_blanks(blk0,myrun;title="piecewise")
+        p2 = KJ.plot_blanks(blk2,myrun;title="polynomial")
         p = Plots.plot(p0,p2;layout=(1,2))
         display(p)
         @test p isa Plots.Plot

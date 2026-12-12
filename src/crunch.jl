@@ -196,6 +196,26 @@ function mahalanobis(mf::AbstractVector,
     return @. (bmb-D*bd*mf*y)*((vD*(bmb-D*bd*mf*y))/(vD*vb-sDb^2)-((Dmb-D)*sDb)/(vD*vb-sDb^2))+(Dmb-D)*(((Dmb-D)*vb)/(vD*vb-sDb^2)-(sDb*(bmb-D*bd*mf*y))/(vD*vb-sDb^2))
 end
 
+# Squared Mahalanobis distances of the sweeps of a reference material
+# to its anchor, given the fractionation factors ft and hT, after
+# optimising the nuisance parameters P and D (isochron anchors) or D
+# (point anchors)
+function mahalanobis(a::IsochronAnchor,
+                     ft::AbstractVector,
+                     hT::AbstractVector;
+                     cruncher...)
+    P = getP(a,ft,hT;cruncher...)
+    D = getD(a,ft,hT;cruncher...)
+    return mahalanobis(a,ft,hT,P,D;cruncher...)
+end
+function mahalanobis(a::PointAnchor,
+                     ft::AbstractVector,
+                     hT::AbstractVector;
+                     cruncher...)
+    D = getD(a,ft,hT;cruncher...)
+    return mahalanobis(a,ft,hT,D;cruncher...)
+end
+
 """
     SS(a::Union{IsochronAnchor,PointAnchor}, ft::AbstractVector, hT::AbstractVector; cruncher...)
     SS(par::AbstractVector, method::Gmethod, cruncher_groups::AbstractDict; y0names=String[], y0priors=[], verbose=false)
@@ -224,22 +244,11 @@ and bias terms.
 # Returns
 - Sum of squared Mahalanobis distances
 """
-function SS(a::IsochronAnchor,
+function SS(a::Union{IsochronAnchor,PointAnchor},
             ft::AbstractVector,
             hT::AbstractVector;
             cruncher...)
-    P = getP(a,ft,hT;cruncher...)
-    D = getD(a,ft,hT;cruncher...)
-    maha = mahalanobis(a,ft,hT,P,D;cruncher...)
-    return sum(@. maha )
-end
-function SS(a::PointAnchor,
-            ft::AbstractVector,
-            hT::AbstractVector;
-            cruncher...)
-    D = getD(a,ft,hT;cruncher...)
-    maha = mahalanobis(a,ft,hT,D;cruncher...)
-    return sum(@. maha )
+    return sum(mahalanobis(a,ft,hT;cruncher...))
 end
 function SS(par::AbstractVector,
             method::Gmethod,

@@ -732,7 +732,7 @@ function TUIviewBlanks!(ctrl::AbstractDict)
     if emptyFit(ctrl["fit"])
         println("No blank data available.")
     else
-        p = plot(ctrl["fit"].blank,ctrl["run"])
+        p = plot_blanks(ctrl["fit"].blank,ctrl["run"])
         display(p)
     end
     return "x"
