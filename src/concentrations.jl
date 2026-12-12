@@ -65,8 +65,14 @@ function concentrations(run::Vector{Sample},
 end
 export concentrations
 
-# The internal standard of samp: method.internal, with the reference
-# concentration of the internal standard channel for standards
+"""
+    getInternal(samp::Sample, method::Cmethod)
+
+Get the internal standard of a sample as a (channel, concentration)
+tuple. This is `method.internal` for unknowns and, for samples that
+belong to a standard group of `method`, the reference concentration
+of the internal standard channel in that standard.
+"""
 function getInternal(samp::Sample,
                      method::Cmethod)
     if haskey(method.groups,samp.group)

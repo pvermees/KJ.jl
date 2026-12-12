@@ -2,7 +2,7 @@ function TUIwelcomeMessage(ctrl::AbstractDict)
     msg = "r: Read data files"*TUIcheck(ctrl,"load")*"\n"*
     "m: Specify the method"*TUIcheck(ctrl,"method")*"\n"*
     "t: Tabulate the samples\n"*
-    "v: View and adjust each sample\n"*
+    "v: View time-resolved data\n"*
     TUImethodSwitch(ctrl["method"],"i: Interferences\n","")*
     TUImethodSwitch(ctrl["method"],
                     "f: Fractionation",

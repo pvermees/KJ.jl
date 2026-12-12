@@ -164,6 +164,7 @@ end
 function TUImethod!(ctrl::AbstractDict,
                     response::AbstractString)
     ctrl["i"] = 1
+    ctrl["atomic"] = ""
     ctrl["priority"]["process"] = true
     if response=="c"
         ctrl["method"] = Cmethod(ctrl["run"])
