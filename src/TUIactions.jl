@@ -25,7 +25,7 @@ function TUIinit()
         "fit" => nothing,
         "i" => 1,
         "den" => "",
-        "atomic" => false,
+        "atomic" => "",
         "transformation" => "sqrt",
         "mapcolumn" => 2,
         "clims" => (),
@@ -49,7 +49,7 @@ end
 function TUIread(ctrl::AbstractDict)
     ctrl["i"] = 1
     ctrl["fit"] = nothing
-    ctrl["atomic"] = false
+    ctrl["atomic"] = ""
     ctrl["priority"]["process"] = true
     if ctrl["template"]
         if ctrl["multifile"]
@@ -748,7 +748,7 @@ function TUItitle(ctrl::AbstractDict)
 end
 
 function TUIplotter(ctrl::AbstractDict)
-    if Base.get(ctrl,"atomic",false) && !emptyFit(ctrl["fit"])
+    if Base.get(ctrl,"atomic","") != "" && !emptyFit(ctrl["fit"])
         return TUIatomicPlotter(ctrl)
     end
     if isnothing(ctrl["method"])
@@ -771,31 +771,49 @@ function TUIplotter(ctrl::AbstractDict)
     return nothing
 end
 
-# Toggle between the signal plot and the atomic abundance estimates
+# Switch between the signal plot and the atomic abundance estimates.
+# For geochronology methods, this opens a menu offering a choice
+# between average ratio and internal isochron fits.
 function TUIatomic(ctrl::AbstractDict)
     if emptyFit(ctrl["fit"])
         println("You must process the data first before you can " *
                 "view the atomic abundance estimates.")
         return nothing
     end
-    ctrl["atomic"] = !Base.get(ctrl,"atomic",false)
+    if ctrl["method"] isa Gmethod
+        return "atomic"
+    end
+    ctrl["atomic"] = Base.get(ctrl,"atomic","") == "" ? "concentrations" : ""
     return TUIplotter(ctrl)
+end
+
+function TUIatomic!(ctrl::AbstractDict,
+                    response::AbstractString)
+    modes = Dict("1" => "", "2" => "averat", "3" => "internochron")
+    if !haskey(modes,response)
+        println("Invalid option.")
+        return nothing
+    end
+    ctrl["atomic"] = modes[response]
+    TUIplotter(ctrl)
+    return "x"
 end
 
 function TUIatomicPlotter(ctrl::AbstractDict)
     fit = ctrl["fit"]
     samp = ctrl["run"][ctrl["i"]]
-    den = TUIatomicDen(ctrl)
-    if fit isa Gfit
-        p = plot_averat_residuals(samp,ctrl["method"],fit;
-                                  den=den,
-                                  transformation=ctrl["transformation"],
-                                  title=TUItitle(ctrl))
-    elseif fit isa Cfit
-        p = plot_concentration_residuals(samp,ctrl["method"],fit;
-                                         den=den,
-                                         transformation=ctrl["transformation"],
-                                         title=TUItitle(ctrl))
+    opts = (den=TUIatomicDen(ctrl),
+            transformation=ctrl["transformation"],
+            title=TUItitle(ctrl))
+    if fit isa Cfit
+        p = plot_concentration_residuals(samp,ctrl["method"],fit;opts...)
+    elseif ctrl["atomic"] == "internochron"
+        prior = ctrl["y0prior"]
+        p = internoplot_residuals(samp,ctrl["method"],fit;
+                                  y0prior=prior.y0,sy0prior=prior.sy0,
+                                  opts...)
+    else
+        p = plot_averat_residuals(samp,ctrl["method"],fit;opts...)
     end
     display(p)
     return nothing
@@ -1081,7 +1099,7 @@ function TUIopenTemplate!(ctrl::AbstractDict,
             TUIsetGroups!(ctrl) 
         end
         ctrl["fit"] = nothing
-        ctrl["atomic"] = false
+        ctrl["atomic"] = ""
         ctrl["template"] = true
     end
     return "xx"

@@ -603,7 +603,7 @@ function init_KJtree()
             "s: Select signal window(s)\n" *
             "m: Move selection windows\n" * 
             "d: Choose a data transformation\n" * 
-            "a: Toggle between signals and atomic estimates\n" * 
+            "a: Plot signals or atomic estimates?\n" * 
             "x: Exit\n" * 
             "?: Help",
             help =
@@ -623,6 +623,21 @@ function init_KJtree()
                 "d" => "transformation",
                 "a" => TUIatomic
             )
+        ),
+        "atomic" => (
+            message =
+            "Choose what to plot:\n" * 
+            "1: Raw signals\n" * 
+            "2: Atomic abundances with average fits\n" * 
+            "3: Atomic abundances with internal isochron fits\n" * 
+            "x: Exit\n" * 
+            "?: Help",
+            help =
+            "Compare the atomic abundance estimates of the parent (P), " * 
+            "daughter (D) and sister (d) isotopes with the predictions " * 
+            "of their average P/D and d/D ratios, or with those of an " * 
+            "internal isochron fit through the sweeps of the sample.",
+            action = TUIatomic!
         ),
         "goto" => (
             message = "Enter the number of the sample to plot " * 
