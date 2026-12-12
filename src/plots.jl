@@ -175,6 +175,53 @@ function plot_signals(x::AbstractVector,
     return p
 end
 
+# Measured atomic abundances (a.Phat, a.Dhat, a.dhat) of the P, D and d
+# ions against time, with model predictions (P, D, d) as lines. Used by
+# internoplot_residuals and averat_residuals. Same look and options as KJ.plot.
+function plot_atomic_fit(samp::Sample,
+                         method::Gmethod,
+                         a::NamedTuple,
+                         P::AbstractVector,
+                         D::AbstractVector,
+                         d::AbstractVector;
+                         num::AbstractString="",
+                         den::AbstractString="",
+                         transformation::AbstractString="",
+                         offset::Union{Nothing,Number}=nothing,
+                         ms::Number=2,ma::Number=0.5,
+                         xlim=:auto,ylim=:auto,
+                         linecolor::Symbol=:black,
+                         linestyle::Symbol=:solid,
+                         title::AbstractString=samp.sname,
+                         legend=:topleft,
+                         cpalette=:viridis,
+                         titlefontsize::Number=10,
+                         return_offset::Bool=false)
+    ions = [method.P.ion,method.D.ion,method.d.ion]
+    meas = DataFrame([a.Phat a.Dhat a.dhat],ions)
+    pred = DataFrame([P D d],ions)
+    if isnothing(offset)
+        offset = max(get_offset(meas;transformation=transformation,num=num,den=den),
+                     get_offset(pred;transformation=transformation,num=num,den=den))
+    end
+    y = transformeer(meas,transformation;num=num,den=den,offset=offset)
+    yfit = transformeer(pred,transformation;num=num,den=den,offset=offset)
+    dat = swinData(samp)
+    x = dat[:,1]
+    if ylim == :auto
+        ylim = get_ylim(y)
+    end
+    p = plot_signals(x,y;
+                     xlab=names(dat)[1],
+                     ylab=transformation_label(transformation,offset;
+                                               num=num,den=den),
+                     ms=ms,ma=ma,xlim=xlim,ylim=ylim,
+                     title=title,legend=legend,cpalette=cpalette,
+                     titlefontsize=titlefontsize)
+    plot_lines!(p,x,yfit;linecolor=linecolor,linestyle=linestyle)
+    return return_offset ? (p, offset) : p
+end
+
 # Add the columns of y to p as unlabelled lines
 function plot_lines!(p,
                      x::AbstractVector,

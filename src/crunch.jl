@@ -104,6 +104,20 @@ function getD(mf::AbstractVector,
               other...)
     return @. ((bd*bmb*mf*vD-Dmb*bd*mf*sDb)*y+Dmb*vb-bmb*sDb)/(bd^2*mf^2*vD*y^2-2*bd*mf*sDb*y+vb)
 end
+function getD(x::Real,
+              y::Real;
+              Phat::Vector{Float64},
+              Dhat::Vector{Float64},
+              dhat::Vector{Float64},
+              vP::Union{Real,AbstractVector},
+              vD::Union{Real,AbstractVector},
+              vd::Union{Real,AbstractVector},
+              sPD::Union{Real,AbstractVector},
+              sPd::Union{Real,AbstractVector},
+              sDd::Union{Real,AbstractVector},
+              other...)
+    return @. (((dhat*vD-Dhat*sDd)*vP-Phat*sPd*vD+Dhat*sPD*sPd-dhat*sPD^2+Phat*sDd*sPD)*y+((Phat*vD-Dhat*sPD)*vd-dhat*sPd*vD+Dhat*sDd*sPd+dhat*sDd*sPD-Phat*sDd^2)*x+(Dhat*vP-Phat*sPD)*vd-dhat*sDd*vP-Dhat*sPd^2+(dhat*sPD+Phat*sDd)*sPd)/((vD*vP-sPD^2)*y^2+((2*sDd*sPD-2*sPd*vD)*x-2*sDd*vP+2*sPD*sPd)*y+(vD*vd-sDd^2)*x^2+(2*sDd*sPd-2*sPD*vd)*x+vP*vd-sPd^2)
+end
 export getD
 
 function getd(x0::Real,

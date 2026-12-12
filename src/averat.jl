@@ -57,10 +57,45 @@ function LLaverat(x::Real,
                   sPd::Union{Real,AbstractVector},
                   sDd::Union{Real,AbstractVector},
                   other...)
-    D = @. (((dhat*vD-Dhat*sDd)*vP-Phat*sPd*vD+Dhat*sPD*sPd-dhat*sPD^2+Phat*sDd*sPD)*y+((Phat*vD-Dhat*sPD)*vd-dhat*sPd*vD+Dhat*sDd*sPd+dhat*sDd*sPD-Phat*sDd^2)*x+(Dhat*vP-Phat*sPD)*vd-dhat*sDd*vP-Dhat*sPd^2+(dhat*sPD+Phat*sDd)*sPd)/((vD*vP-sPD^2)*y^2+((2*sDd*sPD-2*sPd*vD)*x-2*sDd*vP+2*sPD*sPd)*y+(vD*vd-sDd^2)*x^2+(2*sDd*sPd-2*sPD*vd)*x+vP*vd-sPd^2)
+    D = getD(x,y;Phat=Phat,Dhat=Dhat,dhat=dhat,vP=vP,vD=vD,vd=vd,
+                   sPD=sPD,sPd=sPd,sDd=sDd)
     SS = @. (D*y-dhat)*(((vD*vP-sPD^2)*(D*y-dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((sDd*sPD-sPd*vD)*(D*x-Phat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((D-Dhat)*(sPD*sPd-sDd*vP))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(D-Dhat)*(((sPD*sPd-sDd*vP)*(D*y-dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((sDd*sPd-sPD*vd)*(D*x-Phat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((D-Dhat)*(vP*vd-sPd^2))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(D*x-Phat)*(((sDd*sPD-sPd*vD)*(D*y-dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((vD*vd-sDd^2)*(D*x-Phat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((D-Dhat)*(sDd*sPd-sPD*vd))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))
     return sum(@. SS/2)
 end
+
+"""
+    plot_averat_residuals(samp::Sample, method::Gmethod, fit::Gfit; plot_options...)
+
+Plot the atomic abundances of the P, D and d ions of a sample against
+time, with the predictions of its average P/D and d/D ratios (`averat`)
+as lines.
+
+# Arguments
+- `samp`: Sample to plot
+- `method`: Geochronology method definition
+- `fit`: Fitted fractionation and blank parameters
+- `plot_options...`: the keywords of `KJ.plot` (`num`, `den`,
+  `transformation`, `offset`, `ms`, `ma`, `xlim`, `ylim`, `title`,
+  `legend`, `cpalette`, `titlefontsize`, `linecolor`, `linestyle`,
+  `return_offset`), where `num` and `den` refer to the ion names of
+  `method.P`, `method.D` and `method.d`.
+
+# Returns
+- Plots.jl plot object (or `(plot, offset)` if `return_offset=true`)
+"""
+function plot_averat_residuals(samp::Sample,
+                               method::Gmethod,
+                               fit::Gfit;
+                               plot_options...)
+    a = ACruncher(samp,method,fit)
+    xy = averat(samp,method,fit)
+    x, y = xy[1], xy[3]
+    D = getD(x,y;a...)
+    P = D .* x
+    d = D .* y
+    return plot_atomic_fit(samp,method,a,P,D,d;plot_options...)
+end
+export plot_averat_residuals
 
 function ACruncher(samp::Sample,
                    method::Gmethod,

@@ -412,6 +412,10 @@ function averatest(option="Lu-Hf",verbose=false)
     display(p)
     if verbose println(ratios) end
     @test p isa Plots.Plot
+    p = plot_averat_residuals(myrun[1],method,fit;
+                              transformation="log")
+    @test p isa Plots.Plot
+    display(p)
     return ratios, method
 end
 
@@ -515,8 +519,9 @@ function internochrontest(show=true)
         p = internoplot(myrun[4],method,fit;y0prior=3.55,sy0prior=0.1)
         @test p isa Plots.Plot
         display(p)
-        p = internoplot(myrun[4],method,fit;residuals=true,
-                        den="Hf176",transformation="log")
+        p = internoplot_residuals(myrun[4],method,fit;
+                                  y0prior=3.55,sy0prior=0.1,
+                                  den="Hf176",transformation="log")
         @test p isa Plots.Plot
         display(p)
     end
