@@ -177,13 +177,25 @@ end
 
 # Measured atomic abundances (a.Phat, a.Dhat, a.dhat) of the P, D and d
 # ions against time, with model predictions (P, D, d) as lines. Used by
-# internoplot_residuals and averat_residuals. Same look and options as KJ.plot.
+# internoplot_residuals, plot_averat_residuals and
+# plot_concentration_residuals. Same look and options as KJ.plot.
 function plot_atomic_fit(samp::Sample,
                          method::Gmethod,
                          a::NamedTuple,
                          P::AbstractVector,
                          D::AbstractVector,
                          d::AbstractVector;
+                         plot_options...)
+    ions = [method.P.ion,method.D.ion,method.d.ion]
+    meas = DataFrame([a.Phat a.Dhat a.dhat],ions)
+    pred = DataFrame([P D d],ions)
+    return plot_atomic_fit(samp,meas,pred;plot_options...)
+end
+# Measured (meas) and predicted (pred) time series of the signal
+# window of samp, plotted as points and lines, respectively
+function plot_atomic_fit(samp::Sample,
+                         meas::AbstractDataFrame,
+                         pred::AbstractDataFrame;
                          num::AbstractString="",
                          den::AbstractString="",
                          transformation::AbstractString="",
@@ -197,9 +209,6 @@ function plot_atomic_fit(samp::Sample,
                          cpalette=:viridis,
                          titlefontsize::Number=10,
                          return_offset::Bool=false)
-    ions = [method.P.ion,method.D.ion,method.d.ion]
-    meas = DataFrame([a.Phat a.Dhat a.dhat],ions)
-    pred = DataFrame([P D d],ions)
     if isnothing(offset)
         offset = max(get_offset(meas;transformation=transformation,num=num,den=den),
                      get_offset(pred;transformation=transformation,num=num,den=den))

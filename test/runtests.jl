@@ -487,6 +487,11 @@ function concentrationtest()
                 den=method.internal[1])
     @test p isa Plots.Plot
     display(p)
+    p = plot_concentration_residuals(myrun[4],method,fit;
+                                     transformation="log",
+                                     legend=:outerleft)
+    @test p isa Plots.Plot
+    display(p)
     CSV.write(joinpath(@__DIR__,"output","concentrations.csv"),conc)
     return conc
 end

@@ -49,16 +49,8 @@ function concentrations(run::Vector{Sample},
     conc = nothing
     for i in eachindex(run)
         samp = run[i]
-        if haskey(method.groups,samp.group)
-            standard = method.groups[samp.group]
-            refconcs = getConcentrations(method,standard)
-            ich = method.internal[1] # ich = internal channel
-            internal = (ich,refconcs[1,ich])
-            conc = concentrations(samp,method,fit;
-                                  internal = internal)[:,1:ne]
-        else
-            conc = concentrations(samp,method,fit)[:,1:ne]
-        end
+        conc = concentrations(samp,method,fit;
+                              internal=getInternal(samp,method))[:,1:ne]
         mu = Statistics.mean.(eachcol(conc))
         sigma = Statistics.std.(eachcol(conc))
         nt = size(conc,1)
@@ -72,3 +64,64 @@ function concentrations(run::Vector{Sample},
     return out
 end
 export concentrations
+
+# The internal standard of samp: method.internal, with the reference
+# concentration of the internal standard channel for standards
+function getInternal(samp::Sample,
+                     method::Cmethod)
+    if haskey(method.groups,samp.group)
+        standard = method.groups[samp.group]
+        refconcs = getConcentrations(method,standard)
+        ich = method.internal[1] # ich = internal channel
+        return (ich,refconcs[1,ich])
+    else
+        return method.internal
+    end
+end
+
+"""
+    plot_concentration_residuals(samp::Sample, method::Cmethod, fit::Cfit; internal=..., plot_options...)
+
+Plot the time-resolved atomic abundances of the elements of a sample,
+with the predictions of their average concentrations as lines.
+
+The atomic abundances are the blank-corrected signals of the elements,
+divided by their sensitivity factors and multiplied by the
+concentration of the internal standard, so that their ratio to the
+blank-corrected internal standard signal equals the concentration
+(as returned by `concentrations`). The predictions are the mean
+concentrations multiplied by the internal standard signal.
+
+# Arguments
+- `samp`: Sample to plot
+- `method`: Concentration method definition
+- `fit`: Fitted blank and sensitivity factors
+- `internal`: Internal standard as (channel, concentration) tuple.
+  Defaults to `method.internal`, or to the reference concentration of
+  the internal standard channel if `samp` is a standard.
+- `plot_options...`: the keywords of `KJ.plot` (`num`, `den`,
+  `transformation`, `offset`, `ms`, `ma`, `xlim`, `ylim`, `title`,
+  `legend`, `cpalette`, `titlefontsize`, `linecolor`, `linestyle`,
+  `return_offset`), where `num` and `den` refer to channel names.
+
+# Returns
+- Plots.jl plot object (or `(plot, offset)` if `return_offset=true`)
+"""
+function plot_concentration_residuals(samp::Sample,
+                                      method::Cmethod,
+                                      fit::Cfit;
+                                      internal::Tuple=getInternal(samp,method),
+                                      plot_options...)
+    dat = swinData(samp)
+    sig = getSignals(dat)
+    bt = predict(samp,fit.blank;t=dat.t)
+    X = sig .- bt
+    Cs = internal[2]
+    Xs = X[:,internal[1]]
+    meas = (X .* Cs) ./ fit.par
+    conc = meas ./ Xs
+    mu = Statistics.mean.(eachcol(conc))
+    pred = DataFrame(Xs .* permutedims(mu),names(meas))
+    return plot_atomic_fit(samp,meas,pred;plot_options...)
+end
+export plot_concentration_residuals
