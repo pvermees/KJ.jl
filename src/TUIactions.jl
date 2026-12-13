@@ -783,12 +783,12 @@ function TUIdiagnosticBlanks(ctrl::AbstractDict)
     display(p)
     return nothing
 end
-function TUIdiagnosticDrift(ctrl::AbstractDict)
-    p = plot_mahalanobis(ctrl["run"],ctrl["method"],ctrl["fit"])
+function TUImswdDrift(ctrl::AbstractDict)
+    p = plot_mswd_drift(ctrl["run"],ctrl["method"],ctrl["fit"])
     display(p)
     return nothing
 end
-function TUIdiagnosticMass(ctrl::AbstractDict)
+function TUImswdBias(ctrl::AbstractDict)
     if !(ctrl["method"] isa Gmethod)
         println("Mass fractionation does not apply to concentration data.")
         return nothing
@@ -798,8 +798,8 @@ function TUIdiagnosticMass(ctrl::AbstractDict)
                 "assess the mass fractionation correction.")
         return nothing
     end
-    p = plot_bias(ctrl["run"],ctrl["method"],ctrl["fit"])
-    if !isnothing(p) # plot_bias warns if there is no bias correction
+    p = plot_mswd_bias(ctrl["run"],ctrl["method"],ctrl["fit"])
+    if !isnothing(p) # plot_mswd_bias warns if there is no bias correction
         display(p)
     end
     return nothing

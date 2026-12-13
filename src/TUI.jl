@@ -636,8 +636,8 @@ function init_KJtree()
             "geochronology methods.",
             action = Dict(
                 "b" => TUIdiagnosticBlanks,
-                "e" => TUIdiagnosticDrift,
-                "m" => TUIdiagnosticMass
+                "e" => TUImswdDrift,
+                "m" => TUImswdBias
             )
         ),
         "atomic" => (
