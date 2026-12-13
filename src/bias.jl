@@ -53,7 +53,7 @@ function fit_bias(run::Vector{Sample},
             cruncher_groups[standard] = (y=y,crunchers=crunchers)
         end
     end
-    bd = iratio(m.d.proxy,m.d.ion)
+    bd = calibration2bd(m,c)
     init = [init_bias(cruncher_groups;bd=bd);
             zeros(m.nbias-1)]
     s = c.mass_shift
@@ -118,6 +118,27 @@ function get_bias_truth(m::Gmethod,
     else
         return y
     end
+end
+
+# Factor bd that converts the reference ratio y returned by
+# get_bias_truth into the true num/den ratio of the calibration, so
+# that the bias fit can predict num/den = y*bd*mf. If both calibration
+# isotopes have a fixed abundance, y is already num/den. Otherwise y
+# comes from the method's anchor, which is a d.ion/D ratio (or its
+# inverse), and must be converted to the calibration isotopes. This
+# mirrors the branches of get_bias_truth.
+function calibration2bd(m::Gmethod,
+                        c::Calibration)
+    if !isnothing(iratio(c.num.ion,c.den.ion))
+        return 1.0
+    elseif m.D.proxy == c.den.ion # y = d/D -> num/D
+        bd = iratio(c.num.ion,m.d.ion)
+    elseif m.D.proxy == c.num.ion # y = D/d -> D/den
+        bd = iratio(m.d.ion,c.den.ion)
+    else
+        bd = nothing
+    end
+    return isnothing(bd) ? 1.0 : bd
 end
 
 function bias_correction(bias::Bias,

@@ -154,7 +154,7 @@ Calculate internal isochron coordinates (x₀, y₀) by fitting an isochron thro
 Export processed data in JSON format compatible with IsoplotR for further analysis and visualization. Can export ratios or raw data, with optional sample filtering by prefix.
 
 #### `getInternal`
-Retrieve the internal standard specification for a mineral. Returns a tuple of (channel, concentration) based on stoichiometric compositions stored in the global settings. Used for concentration calculations.
+Retrieve the internal standard specification as a (channel, concentration) tuple. `getInternal(mineral, channel)` computes the concentration from the stoichiometric compositions stored in the global settings. `getInternal(samp, method)` returns the internal standard of a `Cmethod` for a given sample: `method.internal` for unknowns, or the reference concentration of the internal standard channel for standards. Used for concentration calculations.
 
 #### `concentrations`
 Calculate element concentrations from calibrated LA-ICP-MS data. For single samples, returns time-resolved concentrations. For runs, returns summary statistics (mean ± standard error) for each sample.
@@ -167,6 +167,9 @@ Overlay fitted model predictions onto an existing plot. Shows the expected signa
 
 #### `internoplot`
 Create an isochron plot for internal isochron data. Plots time-resolved P/D vs d/D data with a fitted isochron line and uncertainty envelope. For U-Pb, also overlays the concordia curve. Displays calculated ages with uncertainties.
+
+#### `plot_averat_residuals`, `internoplot_residuals` and `plot_concentration_residuals`
+Plot time series of the atomic abundance estimates of a sample as points, with model predictions as black lines. `plot_averat_residuals` shows the P, D and d abundances of a `Gmethod` with the predictions of their average P/D and d/D ratios (`averat`). `internoplot_residuals` shows the same abundances with the predictions of an internal isochron fit (`internochron`), with an optional Gaussian prior on y0. `plot_concentration_residuals` shows the sensitivity-corrected signals of a `Cmethod`, scaled so that their ratio to the internal standard equals the concentration, with the mean concentrations multiplied by the internal standard signal as predictions. All three accept the plotting keywords of `KJ.plot`. Useful for checking whether the average or isochron models describe the data. In the TUI, they are available under `a` in the `view` menu.
 
 #### `plotMap`
 Create a spatial map visualization of concentration or isotope ratio data at their x,y coordinates (if available). Useful for visualizing spatial heterogeneity in laser ablation maps. With `seriestype=:heatmap` (the default), the internal helper `plotHeatmap` bins the x,y coordinates onto a regular grid (by default, cell sizes are the median non-zero steps between consecutive measurements along each axis, enlarged if necessary so that there are at most `max_grid` cells along each axis) and plots the mean value of each grid cell. Empty cells are left blank. With `seriestype=:scatter`, the helper `plotScatterMap` plots each measurement as a coloured marker.
@@ -201,6 +204,8 @@ The `_KJ["ctrl"]` dictionary is the central state management system for the TUI.
 - `multifile`: Whether data is in multiple files or single file
 - `nblocks`: Number of blocks per analysis (for MC-ICP-MS data)
 - `den`: Denominator channel for plotting ratios
+- `atomic`: Which plot the `view` menu shows: `""` for the signals, `"averat"` for the atomic abundances with average fits, `"internochron"` for the atomic abundances with internal isochron fits, `"isochron"` for the internal isochron plots (all `Gmethod`), or `"concentrations"` for the atomic abundances with average concentrations (`Cmethod`). Reset when the data or method change
+- `y0prior`: Gaussian prior `(y0, sy0)` on the intercepts of the internal isochrons, used by the internal isochron views and the `.csv` export. `(y0=NaN, sy0=Inf)` means no prior
 - `transformation`: Data transformation for plotting (log, sqrt, or linear)
 - `mapcolumn`/`clims`: Parameters for map visualization
 
@@ -216,7 +221,7 @@ The `_KJ["ctrl"]` dictionary is the central state management system for the TUI.
 - `log`: Boolean indicating if currently replaying a log file
 - `ICPpath`/`LApath`: File paths for data and laser log files
 - `i`: Current sample index for viewing
-- `cache`: Temporary storage for intermediate values during menu navigation
+- `cache`: Temporary storage for intermediate values during menu navigation. For example, while the y0 prompt (`internoy0`) is open, it holds the pending action (`"internochron"`, `"isochron"` or `"internocsv"`), which is only carried out once the user has answered the prompt
 
 ### Menu System
 

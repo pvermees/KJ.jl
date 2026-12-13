@@ -49,8 +49,8 @@ function blanktest(;myrun=loadtest(),
     blk0 = fitBlanks(myrun;nblank=0)
     blk2 = fitBlanks(myrun;nblank=2)
     if doplot
-        p0 = KJ.plot(blk0,myrun;title="piecewise")
-        p2 = KJ.plot(blk2,myrun;title="polynomial")
+        p0 = KJ.plot_blanks(blk0,myrun;title="piecewise")
+        p2 = KJ.plot_blanks(blk2,myrun;title="polynomial")
         p = Plots.plot(p0,p2;layout=(1,2))
         display(p)
         @test p isa Plots.Plot
@@ -412,6 +412,10 @@ function averatest(option="Lu-Hf",verbose=false)
     display(p)
     if verbose println(ratios) end
     @test p isa Plots.Plot
+    p = plot_averat_residuals(myrun[1],method,fit;
+                              transformation="log")
+    @test p isa Plots.Plot
+    display(p)
     return ratios, method
 end
 
@@ -483,6 +487,11 @@ function concentrationtest()
                 den=method.internal[1])
     @test p isa Plots.Plot
     display(p)
+    p = plot_concentration_residuals(myrun[4],method,fit;
+                                     transformation="log",
+                                     legend=:outerleft)
+    @test p isa Plots.Plot
+    display(p)
     CSV.write(joinpath(@__DIR__,"output","concentrations.csv"),conc)
     return conc
 end
@@ -513,6 +522,11 @@ function internochrontest(show=true)
     CSV.write(joinpath("output","isochron.csv"),isochron)
     if show
         p = internoplot(myrun[4],method,fit;y0prior=3.55,sy0prior=0.1)
+        @test p isa Plots.Plot
+        display(p)
+        p = internoplot_residuals(myrun[4],method,fit;
+                                  y0prior=3.55,sy0prior=0.1,
+                                  den="Hf176",transformation="log")
         @test p isa Plots.Plot
         display(p)
     end
@@ -677,9 +691,7 @@ function sweepcovtest(;n=250,nsim=50)
     end
     @test all(abs.(Statistics.median(vratio,dims=3) .- 1) .< 0.15)
     @test abs(Statistics.median(cratio) - 1) < 0.2
-    KJ._KJ["sweepcov"] = false
-    E = sweepcov(mu,blank)
-    KJ._KJ["sweepcov"] = true
+    E = sweepcov(mu,blank;persweep=false)
     @test all(E.v1 .== KJ.df2cov(mu)[1,1])
 end
 
@@ -773,6 +785,20 @@ function interference_test()
                    ylabel="interference (P, cps)")
     @test p isa Plots.Plot
     display(p)
+end
+
+function calibration2bdtest()
+    # default Lu-Hf calibration: num = d.proxy (Hf178), den = D (Hf176)
+    method = methodtest(option="Lu-Hf")
+    @test KJ.calibration2bd(method,method.bias) ≈ iratio("Hf178","Hf177")
+    # flipped calibration: num = D (Hf176), den = Hf178
+    flipped = Calibration(num=(ion="Hf176",channel="Hf176 -> 258"),
+                          den=(ion="Hf178",channel="Hf178 -> 260"))
+    @test KJ.calibration2bd(method,flipped) ≈ iratio("Hf177","Hf178")
+    # Re interference calibration: both isotopes have fixed abundances
+    method = methodtest(option="Re-Os")
+    Re_bias = method.D.interferences["Re187"].bias
+    @test KJ.calibration2bd(method,Re_bias) == 1.0
 end
 
 function biastest(option="all";nblank=0)
@@ -936,6 +962,7 @@ Plots.closeall()
 @testset "accuracy test 3" begin accuracytest(down=[0.0,0.5]) end
 @testset "fit y0 test" begin fity0test() end
 @testset "interference test" begin interference_test() end
+@testset "calibration2bd" begin calibration2bdtest() end
 @testset "bias test" begin biastest("Re-Os";nblank=0) end
 @testset "ReOs test" begin ReOs_test() end
 @testset "MC-ICP-MS test" begin multicollector_test() end

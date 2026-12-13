@@ -603,6 +603,8 @@ function init_KJtree()
             "s: Select signal window(s)\n" *
             "m: Move selection windows\n" * 
             "d: Choose a data transformation\n" * 
+            "a: Plot signals or atomic estimates?\n" * 
+            "f: Assess the goodness of fit\n" * 
             "x: Exit\n" * 
             "?: Help",
             help =
@@ -619,7 +621,49 @@ function init_KJtree()
                 "b" => "Bwin",
                 "s" => "Swin",
                 "m" => "moveWin",
-                "d" => "transformation"
+                "d" => "transformation",
+                "a" => TUIatomic,
+                "f" => "diagnostic"
+            )
+        ),
+        "diagnostic" => (
+            message = TUIdiagnosticMessage,
+            help =
+            "Diagnostic plots to check how well the blank, elemental " *
+            "fractionation and mass fractionation corrections fit " *
+            "the calibration data over the course of an entire run. " *
+            "The mass fractionation plot is only available for " *
+            "geochronology methods.",
+            action = Dict(
+                "b" => TUIdiagnosticBlanks,
+                "e" => TUIdiagnosticDrift,
+                "m" => TUIdiagnosticMass
+            )
+        ),
+        "atomic" => (
+            message =
+            "Choose what to plot:\n" *
+            "s: Raw signals\n" *
+            "a: Average fits\n" *
+            "i: Internal isochron fits\n" *
+            "r: Internal isochron plots\n" *
+            "x: Exit\n" * 
+            "?: Help",
+            help =
+            "Compare the atomic abundance estimates of the parent (P), " * 
+            "daughter (D) and sister (d) isotopes with the predictions " * 
+            "of their average P/D and d/D ratios, or with those of an " * 
+            "internal isochron fit through the sweeps of the sample. " * 
+            "Or plot the internal isochrons themselves. The two " * 
+            "internal isochron options let you constrain the " * 
+            "y-intercepts (y0) of the isochrons with a Gaussian prior, " * 
+            "which stabilises the fit of spots with little spread in " * 
+            "their parent/daughter ratios.",
+            action = Dict(
+                "s" => TUIatomicSignals!,
+                "a" => TUIatomicAverat!,
+                "i" => TUIinternochronFit!,
+                "r" => TUIinternochronPlot!
             )
         ),
         "goto" => (
@@ -867,18 +911,16 @@ function init_KJtree()
             "samples names as row names, for futher processing " * 
             "in Excel, say; or export to a .json format that " * 
             "can be opened in an online or offline instance " * 
-            "of IsoplotRgui.",
+            "of IsoplotRgui. Alternatively, export the internal " * 
+            "isochrons of all the samples to a .csv file, or the " * 
+            "time-resolved estimates of each sample to a separate " * 
+            ".csv file.",
             action = Dict(
+                "j" => "json",
                 "c" => "csv",
-                "j" => "json"
+                "i" => TUIexportInternochron!,
+                "t" => "timeresolved"
             )
-        ),
-        "csv" => (
-            message = "Enter the path and name of the .csv " * 
-            "file (? for help, x to exit):",
-            help = "Provide the file name with or without " * 
-            "the .csv extension.",
-            action = TUIexport2csv
         ),
         "json" => (
             message = "Enter the path and name of the " * 
@@ -886,6 +928,13 @@ function init_KJtree()
             help = "Provide the file name with or without " * 
             "the .json extension.",
             action = TUIexport2json
+        ),
+        "csv" => (
+            message = "Enter the path and name of the .csv " * 
+            "file (? for help, x to exit):",
+            help = "Provide the file name with or without " * 
+            "the .csv extension.",
+            action = TUIexport2csv
         ),
         "log" => (
             message =
@@ -977,7 +1026,7 @@ function init_KJtree()
             "The blank is fitted by the following equation: " * 
             "b = a[1] + a[2]*t[1] + ... + a[n]*t^(n-1). " *
             "Here you can specify the value of n. " * 
-            "Use a negative value for piecewise linear blank correction (e.g., -1).",
+            "Enter zero for a piecewise linear blank correction.",
             action = TUIsetNblank!
         ),
         "setNdrift" => (
@@ -1073,9 +1122,6 @@ function init_KJtree()
         ),
         "extra" => (
             message =
-            "b: Plot the blanks\n" *
-            "i: Internal isochrons\n" *
-            "t: Time-resolved estimates\n" *
             "m: Maps\n" *
             "x: Exit\n" * 
             "?: Help",
@@ -1083,68 +1129,18 @@ function init_KJtree()
             "If you supplied any extensions when starting KJ, " *
             "they will tend to put their options in this menu",
             action = Dict(
-                "b" => TUIviewBlanks!,
-                "i" => "internochron",
-                "t" => "timeresolved",
                 "m" => TUImapper
             )
         ),
-        "internochron" => (
-            message =
-            "p: Plot\n" *
-            "e: Export\n" *
-            "a: Anchor y0\n" *
-            "x: Exit\n" *
-            "?: Help",
-            help =
-            "Plot the internal isochron for a single laser spot " *
-            "or export all the spots to a .csv file. Optionally, " *
-            "constrain the y-intercepts (y0) of the isochrons with " *
-            "a Gaussian prior, which stabilises the fit of spots " *
-            "with little spread in their parent/daughter ratios.",
-            action = Dict(
-                "p" => TUInternochronViewer!,
-                "e" => "internocsv",
-                "a" => "internoy0"
-            )
-        ),
         "internoy0" => (
-            message =
-            "Enter the mean and standard deviation of y0 " *
-            "as y0,s[y0], or 'n' to remove the prior " *
-            "(? for help, x to exit):",
+            message = TUIinternoY0Message,
             help =
             "y0 is the y-intercept of the inverse isochron " *
             "(i.e. the initial d/D ratio). The prior is applied " *
             "to every laser spot in the session. Type 'n' to " *
-            "remove the prior and let KJ estimate y0 from the data.",
+            "remove the prior and let KJ estimate y0 from the data, " *
+            "or press Enter to keep the current value.",
             action = TUIsetInternoY0!
-        ),
-        "internoview" => (
-            message =
-            "n: Next\n" *
-            "p: Previous\n" *
-            "g: Go to\n" *
-            "t: Tabulate all the samples in the session\n" *
-            "x: Exit\n" *
-            "?: Help",
-            help =
-            "It is useful to view the outcome of the internal isochron " *
-            "regression to ensure that the results are sensible and that the " *
-            "algorithm did not get stuck in a local minimum.",
-            action = Dict(
-                "n" => TUInternochron_next!,
-                "p" => TUInternochron_previous!,
-                "g" => "internogoto",
-                "t" => TUItabulate
-            )
-        ),
-        "internogoto" => (
-            message =
-            "Enter the number of the sample to plot " *
-            "(? for help, x to exit):",
-            help = "Jump to a specific analysis.",
-            action = TUInternochron_goto!
         ),
         "internocsv" => (
             message =

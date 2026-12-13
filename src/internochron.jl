@@ -10,6 +10,7 @@ coordinates `(x0, y0)` with their uncertainties and correlation. The run method
 converts those coordinates to age and initial-ratio coordinates. The
 intercepts are strictly positive and are fitted as logarithms. Their
 uncertainties are mapped back to linear space with s[x] = x·s[log x].
+Sweeps flagged as outliers (e.g. by `process!`) are excluded.
 
 # Arguments
 - `run`/`samp`: Vector of samples or single sample
@@ -33,9 +34,7 @@ function internochron(run::Vector{Sample},
                       y0::Real=NaN,
                       sy0::Real=Inf)
     ns = length(run)
-    xlab = "x0"
-    ylab = "y0"
-    column_names = ["name", xlab, "s[" * xlab * "]", ylab, "s[" * ylab * "]", "rho"]
+    column_names = ["name", "x0", "s[x0]", "y0", "s[y0]", "rho"]
     out = DataFrame(hcat(fill("",ns),zeros(ns,5)),column_names)
     for i in 1:ns
         samp = run[i]

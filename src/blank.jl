@@ -70,34 +70,3 @@ end
 function isPolyBlank(blank::AbstractDataFrame)
     return names(blank)[1] !== "sample"
 end
-
-function plot(blk::AbstractDataFrame,
-              run::Vector{Sample};
-              plot_options...)
-    ns = length(run)
-    t, y, yf, yl, yu = zeros(ns), zeros(ns), zeros(ns), zeros(ns), zeros(ns)
-    polyBlank =  isPolyBlank(blk)
-    for i in eachindex(run)
-        df = bwinData(run[i])
-        sig = getSignals(df)
-        if polyBlank
-            fit = polyVal(blk,df.t)
-            yf[i] = Statistics.mean(sum.(eachrow(fit)))
-        else
-            yf[i] = sum(blk[i,Not(:sample)])
-        end
-        t[i] = Statistics.median(df.t)
-        y[i] = Statistics.mean(sum.(eachrow(sig)))
-        yl[i] = Statistics.quantile(sum.(eachrow(sig)), 0.025)
-        yu[i] = Statistics.quantile(sum.(eachrow(sig)), 0.975)
-    end
-    p = Plots.scatter(t, y, yerror=(y-yl, yu-y), 
-                      marker=:circle, label=false; 
-                      plot_options...)
-    xlabel!("Normalised time")
-    ylabel!("Total signal")
-    o = detect_outliers(y)
-    annotate!(p, t[o], yu[o], text.(o,7,:center,:bottom))
-    Plots.plot!(p, t, yf, label=nothing, color=:red)
-    return p
-end

@@ -25,6 +25,7 @@ function TUIinit()
         "fit" => nothing,
         "i" => 1,
         "den" => "",
+        "atomic" => "",
         "transformation" => "sqrt",
         "mapcolumn" => 2,
         "clims" => (),
@@ -48,6 +49,7 @@ end
 function TUIread(ctrl::AbstractDict)
     ctrl["i"] = 1
     ctrl["fit"] = nothing
+    ctrl["atomic"] = ""
     ctrl["priority"]["process"] = true
     if ctrl["template"]
         if ctrl["multifile"]
@@ -162,6 +164,7 @@ end
 function TUImethod!(ctrl::AbstractDict,
                     response::AbstractString)
     ctrl["i"] = 1
+    ctrl["atomic"] = ""
     ctrl["priority"]["process"] = true
     if response=="c"
         ctrl["method"] = Cmethod(ctrl["run"])
@@ -725,16 +728,6 @@ function TUIchooseBiasStandard!(ctrl::AbstractDict,
     return "addStandardGroup"
 end
 
-function TUIviewBlanks!(ctrl::AbstractDict)
-    if emptyFit(ctrl["fit"])
-        println("No blank data available.")
-    else
-        p = plot(ctrl["fit"].blank,ctrl["run"])
-        display(p)
-    end
-    return "x"
-end
-
 function TUIviewer(ctrl::AbstractDict)
     TUIplotter(ctrl)
     return "view"
@@ -746,6 +739,9 @@ function TUItitle(ctrl::AbstractDict)
 end
 
 function TUIplotter(ctrl::AbstractDict)
+    if Base.get(ctrl,"atomic","") != "" && !emptyFit(ctrl["fit"])
+        return TUIatomicPlotter(ctrl)
+    end
     if isnothing(ctrl["method"])
         p = plot(ctrl["run"][ctrl["i"]];
                  den=ctrl["den"],
@@ -764,6 +760,112 @@ function TUIplotter(ctrl::AbstractDict)
     end
     display(p)
     return nothing
+end
+
+# Switch between the signal plot and the atomic abundance estimates.
+# For geochronology methods, this opens a menu offering a choice
+# between average ratio and internal isochron fits.
+function TUIatomic(ctrl::AbstractDict)
+    if emptyFit(ctrl["fit"])
+        println("You must process the data first before you can " *
+                "view the atomic abundance estimates.")
+        return nothing
+    end
+    if ctrl["method"] isa Gmethod
+        return "atomic"
+    end
+    ctrl["atomic"] = Base.get(ctrl,"atomic","") == "" ? "concentrations" : ""
+    return TUIplotter(ctrl)
+end
+
+function TUIdiagnosticBlanks(ctrl::AbstractDict)
+    p = plot_blanks(ctrl["fit"].blank,ctrl["run"])
+    display(p)
+    return nothing
+end
+function TUIdiagnosticDrift(ctrl::AbstractDict)
+    p = plot_mahalanobis(ctrl["run"],ctrl["method"],ctrl["fit"])
+    display(p)
+    return nothing
+end
+function TUIdiagnosticMass(ctrl::AbstractDict)
+    if !(ctrl["method"] isa Gmethod)
+        println("Mass fractionation does not apply to concentration data.")
+        return nothing
+    end
+    if emptyFit(ctrl["fit"])
+        println("You must process the data first before you can " *
+                "assess the mass fractionation correction.")
+        return nothing
+    end
+    p = plot_bias(ctrl["run"],ctrl["method"],ctrl["fit"])
+    if !isnothing(p) # plot_bias warns if there is no bias correction
+        display(p)
+    end
+    return nothing
+end
+
+# Actions of the "atomic" menu
+function TUIatomicSignals!(ctrl::AbstractDict)
+    ctrl["atomic"] = ""
+    TUIplotter(ctrl)
+    return "x"
+end
+function TUIatomicAverat!(ctrl::AbstractDict)
+    ctrl["atomic"] = "averat"
+    TUIplotter(ctrl)
+    return "x"
+end
+# The internal isochron views are cached until the user has
+# answered the y0 prompt (see TUIsetInternoY0!)
+function TUIinternochronFit!(ctrl::AbstractDict)
+    ctrl["cache"] = "internochron"
+    return "internoy0"
+end
+function TUIinternochronPlot!(ctrl::AbstractDict)
+    ctrl["cache"] = "isochron"
+    return "internoy0"
+end
+
+function TUIatomicPlotter(ctrl::AbstractDict)
+    if ctrl["atomic"] == "isochron"
+        return TUInternochron(ctrl)
+    end
+    fit = ctrl["fit"]
+    samp = ctrl["run"][ctrl["i"]]
+    opts = (den=TUIatomicDen(ctrl),
+            transformation=ctrl["transformation"],
+            title=TUItitle(ctrl))
+    if fit isa Cfit
+        p = plot_concentration_residuals(samp,ctrl["method"],fit;opts...)
+    elseif ctrl["atomic"] == "internochron"
+        prior = ctrl["y0prior"]
+        p = internoplot_residuals(samp,ctrl["method"],fit;
+                                  y0prior=prior.y0,sy0prior=prior.sy0,
+                                  opts...)
+    else
+        p = plot_averat_residuals(samp,ctrl["method"],fit;opts...)
+    end
+    display(p)
+    return nothing
+end
+
+# Translate the denominator channel of the TUI into a column name
+# of the atomic abundance plot
+function TUIatomicDen(ctrl::AbstractDict)
+    den = ctrl["den"]
+    method = ctrl["method"]
+    if den == "" || !(method isa Gmethod)
+        return den
+    end
+    for pairing in (method.P,method.D,method.d)
+        if pairing.channel == den
+            return pairing.ion
+        end
+    end
+    println(den * " has no atomic equivalent; " *
+            "plotting without denominator.")
+    return ""
 end
 
 function TUIaddPAline!(p,cutoff::AbstractFloat)
@@ -954,35 +1056,31 @@ function TUIprocess!(ctrl::AbstractDict)
     return nothing
 end
 
+function TUIexport2json(ctrl::AbstractDict,
+                        response::AbstractString)
+    ratios = averat(ctrl["run"],ctrl["method"],ctrl["fit"])
+    fname = splitext(response)[1]*".json"
+    export2IsoplotR(ratios,ctrl["method"];fname=fname)
+    return "xx"
+end
+
 function TUIexport2csv(ctrl::AbstractDict,
                        response::AbstractString)
-    tab, out = TUIexportHelper(ctrl["run"], ctrl["method"], ctrl["fit"];
-                               reject_outliers=Base.get(ctrl,"reject_outliers",true))
+    tab, out = TUIexportHelper(ctrl["run"], ctrl["method"], ctrl["fit"])
     fname = splitext(response)[1]*".csv"
     CSV.write(fname,tab)
     return out
 end
 
-function TUIexportHelper(run::Vector{Sample},method::Gmethod,fit::Gfit;
-                         reject_outliers::Bool=false)
-    tab = averat(run,method,fit;reject_outliers=reject_outliers)
-    out = "x"
+function TUIexportHelper(run::Vector{Sample},method::Gmethod,fit::Gfit)
+    tab = averat(run,method,fit)
+    out = "xx"
     return tab, out
 end
-function TUIexportHelper(run::Vector{Sample},method::Cmethod,fit::Cfit;
-                         other...)
+function TUIexportHelper(run::Vector{Sample},method::Cmethod,fit::Cfit)
     tab = concentrations(run,method,fit)
-    out = "x"
+    out = "xx"
     return tab, out
-end
-
-function TUIexport2json(ctrl::AbstractDict,
-                        response::AbstractString)
-    ratios = averat(ctrl["run"],ctrl["method"],ctrl["fit"];
-                    reject_outliers=Base.get(ctrl,"reject_outliers",true))
-    fname = splitext(response)[1]*".json"
-    export2IsoplotR(ratios,ctrl["method"];fname=fname)
-    return "xx"
 end
 
 function TUIimportLog!(ctrl::AbstractDict,
@@ -1032,6 +1130,7 @@ function TUIopenTemplate!(ctrl::AbstractDict,
             TUIsetGroups!(ctrl) 
         end
         ctrl["fit"] = nothing
+        ctrl["atomic"] = ""
         ctrl["template"] = true
     end
     return "xx"
@@ -1071,7 +1170,8 @@ function TUImethod2text(m::Gmethod)
     out *= "                 ndrift = " * string(m.ndrift) * ",\n"
     out *= "                 ndown = " * string(m.ndown) * ",\n"
     out *= "                 PAcutoff = " * string(m.PAcutoff) * ",\n"
-    out *= "                 fity0 = " * string(m.fity0) * ")\n"
+    out *= "                 fity0 = " * string(m.fity0) * ",\n"
+    out *= "                 sweepcov = " * string(m.sweepcov) * ")\n"
     out *= "method.groups = " * string(m.groups) * "\n"
     out *= "method.bias = " * TUIcalibration2template(m.bias) * "\n"
     out *= "method.standards = " * string(m.standards) * "\n"
@@ -1194,12 +1294,12 @@ end
 function TUItoggleOutliers!(ctrl::AbstractDict)
     ctrl["reject_outliers"] = !Base.get(ctrl,"reject_outliers",true)
     if ctrl["reject_outliers"]
-        println("Outliers will be removed from the standards before " *
-                "the fractionation fit, and from all the samples when " *
-                "computing the average ratios.")
+        println("Outliers will be flagged in all standards and samples " *
+                "when fitting the model, and excluded from the fractionation " *
+                "fit, the average ratios and the internal isochrons.")
     else
         println("Outliers will not be removed from the fractionation " *
-                "fit or the average ratios.")
+                "fit, the average ratios or the internal isochrons.")
     end
     ctrl["priority"]["process"] = true
     return nothing
@@ -1250,32 +1350,6 @@ function TUIclear!(ctrl::AbstractDict)
     return nothing
 end
 
-function TUInternochronViewer!(ctrl::AbstractDict)
-    TUInternochron(ctrl)
-    return "internoview"
-end
-
-function TUInternochron_next!(ctrl::AbstractDict)
-    ctrl["i"] += 1
-    if ctrl["i"]>length(ctrl["run"]) ctrl["i"] = 1 end
-    return TUInternochron(ctrl)
-end
-
-function TUInternochron_previous!(ctrl::AbstractDict)
-    ctrl["i"] -= 1
-    if ctrl["i"]<1 ctrl["i"] = length(ctrl["run"]) end
-    return TUInternochron(ctrl)
-end
-
-function TUInternochron_goto!(ctrl::AbstractDict,
-                              response::AbstractString)
-    ctrl["i"] = parse(Int,response)
-    if ctrl["i"]>length(ctrl["run"]) ctrl["i"] = 1 end
-    if ctrl["i"]<1 ctrl["i"] = length(ctrl["run"]) end
-    TUInternochron(ctrl)
-    return "x"
-end
-
 function TUInternochron(ctrl::AbstractDict)
     samp = ctrl["run"][ctrl["i"]]
     prior = ctrl["y0prior"]
@@ -1288,10 +1362,12 @@ end
 
 function TUIsetInternoY0!(ctrl::AbstractDict,
                           response::AbstractString)
-    if strip(response) == "n"
+    if strip(response) == "" # keep the current value
+        return TUIapplyInternochronCache!(ctrl)
+    elseif strip(response) == "n"
         ctrl["y0prior"] = (y0=NaN,sy0=Inf)
         println("Removed the prior on the internal isochron intercepts (y0).")
-        return "x"
+        return TUIapplyInternochronCache!(ctrl)
     end
     parts = split(response,',')
     if length(parts) != 2
@@ -1310,7 +1386,33 @@ function TUIsetInternoY0!(ctrl::AbstractDict,
     ctrl["y0prior"] = (y0=y0,sy0=sy0)
     println("The internal isochron intercepts (y0) will be anchored to " *
             string(y0) * " ± " * string(sy0) * " (1σ).")
-    return "x"
+    return TUIapplyInternochronCache!(ctrl)
+end
+
+# Carry out the action that was cached before the y0 prompt:
+# either switch to the internal isochron view that was cached by
+# TUIinternochronFit! or TUIinternochronPlot! and plot it, or
+# continue to the .csv export cached by TUIexportInternochron!.
+# Returns the next step of the TUI.
+function TUIapplyInternochronCache!(ctrl::AbstractDict)
+    cache = ctrl["cache"]
+    ctrl["cache"] = nothing
+    if cache == "internocsv"
+        pop!(ctrl["chain"]) # replace "internoy0" with "internocsv"
+        return "internocsv"
+    end
+    if cache in ("internochron","isochron")
+        ctrl["atomic"] = cache
+    end
+    TUIplotter(ctrl)
+    return "xx"
+end
+
+# The .csv export of the internal isochrons is cached until the
+# user has answered the y0 prompt (see TUIsetInternoY0!)
+function TUIexportInternochron!(ctrl::AbstractDict)
+    ctrl["cache"] = "internocsv"
+    return "internoy0"
 end
 
 function internochron2csv(ctrl::AbstractDict,
@@ -1319,7 +1421,7 @@ function internochron2csv(ctrl::AbstractDict,
     tab = internochron(ctrl["run"],ctrl["method"],ctrl["fit"];
                        y0=prior.y0,sy0=prior.sy0)
     CSV.write(fname,tab)
-    return "xx"
+    return "x"
 end
 
 function CSVhelper(samp::Sample,
@@ -1347,7 +1449,7 @@ function TUItimeresolved2csv(ctrl::AbstractDict,
         df = CSVhelper(samp,ctrl["method"],ctrl["fit"])
         CSV.write(path,df)
     end
-    return "x"
+    return "xx"
 end
 
 function TUImapper(ctrl::AbstractDict)

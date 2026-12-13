@@ -2,7 +2,7 @@ function TUIwelcomeMessage(ctrl::AbstractDict)
     msg = "r: Read data files"*TUIcheck(ctrl,"load")*"\n"*
     "m: Specify the method"*TUIcheck(ctrl,"method")*"\n"*
     "t: Tabulate the samples\n"*
-    "v: View and adjust each sample\n"*
+    "v: View time-resolved data\n"*
     TUImethodSwitch(ctrl["method"],"i: Interferences\n","")*
     TUImethodSwitch(ctrl["method"],
                     "f: Fractionation",
@@ -340,16 +340,40 @@ function TUIexportFormatMessage(ctrl::AbstractDict)
     return TUIexportFormatMessage(ctrl["method"])
 end
 function TUIexportFormatMessage(method::Gmethod)
-    msg = "c: Export to .csv\n" 
-    msg *= "j: Export to .json\n"
+    msg = "j: Export average ratios to .json\n"
+    msg *= "c: Export average ratios to .csv\n" 
+    msg *= "i: Export internal isochrons to .csv\n"
+    msg *= "t: Export time-resolved estimates to a folder\n"
     msg *= "x: Exit\n"
     msg *= "?: Help"
     return msg
 end
 function TUIexportFormatMessage(method::Cmethod)
-    msg = "c: Export to .csv\n" 
+    msg = "c: Export average concentrations to .csv\n" 
+    msg *= "t: Export time-resolved estimates to a folder\n"
     msg *= "x: Exit\n"
     msg *= "?: Help"
+    return msg
+end
+
+function TUIdiagnosticMessage(ctrl::AbstractDict)
+    msg = "b: Inspect the blanks\n"
+    msg *= "e: Elemental fractionation\n"
+    if ctrl["method"] isa Gmethod
+        msg *= "m: Mass fractionation\n"
+    end
+    msg *= "x: Exit\n"
+    msg *= "?: Help"
+    return msg
+end
+
+function TUIinternoY0Message(ctrl::AbstractDict)
+    prior = ctrl["y0prior"]
+    current = isnan(prior.y0) ? "none" :
+        string(prior.y0) * "," * string(prior.sy0)
+    msg = "Enter either the mean and standard deviation of the internal isochron intercepts as y0,s[y0]; " *
+    "'n' to remove the prior; or [Enter] to keep the current value. " *
+    "(current value = " * current * ", ? for help, x to cancel):"
     return msg
 end
 

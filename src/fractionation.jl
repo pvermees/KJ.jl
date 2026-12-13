@@ -186,9 +186,7 @@ function fractionation!(fit::Cfit,
     for (group,standard) in method.groups
         selection = getIndicesInGroup(run,group)
         for samp in run[selection]
-            dat = swinData(samp)
-            bt = predict(samp,fit.blank;t=dat.t)
-            X = getSignals(dat) .- bt
+            X, _ = blankCorrectedSignals(samp,fit)
             S = X[:,internal]
             C = getConcentrations(method,standard)[:,names(X)]
             Cs = C[1,internal]
@@ -278,7 +276,8 @@ function FCruncher(samp::Sample,
     else
         mf = ones(length(t))
     end
-    E = sweepcov(hcat(pmb,Dmb,bmb),hcat(bpt,bDt,bbt))
+    E = sweepcov(hcat(pmb,Dmb,bmb),hcat(bpt,bDt,bbt);
+                 persweep=method.sweepcov)
     vp = E.v1
     vD = E.v2
     vb = E.v3

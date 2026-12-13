@@ -104,6 +104,20 @@ function getD(mf::AbstractVector,
               other...)
     return @. ((bd*bmb*mf*vD-Dmb*bd*mf*sDb)*y+Dmb*vb-bmb*sDb)/(bd^2*mf^2*vD*y^2-2*bd*mf*sDb*y+vb)
 end
+function getD(x::Real,
+              y::Real;
+              Phat::Vector{Float64},
+              Dhat::Vector{Float64},
+              dhat::Vector{Float64},
+              vP::Union{Real,AbstractVector},
+              vD::Union{Real,AbstractVector},
+              vd::Union{Real,AbstractVector},
+              sPD::Union{Real,AbstractVector},
+              sPd::Union{Real,AbstractVector},
+              sDd::Union{Real,AbstractVector},
+              other...)
+    return @. (((dhat*vD-Dhat*sDd)*vP-Phat*sPd*vD+Dhat*sPD*sPd-dhat*sPD^2+Phat*sDd*sPD)*y+((Phat*vD-Dhat*sPD)*vd-dhat*sPd*vD+Dhat*sDd*sPd+dhat*sDd*sPD-Phat*sDd^2)*x+(Dhat*vP-Phat*sPD)*vd-dhat*sDd*vP-Dhat*sPd^2+(dhat*sPD+Phat*sDd)*sPd)/((vD*vP-sPD^2)*y^2+((2*sDd*sPD-2*sPd*vD)*x-2*sDd*vP+2*sPD*sPd)*y+(vD*vd-sDd^2)*x^2+(2*sDd*sPd-2*sPD*vd)*x+vP*vd-sPd^2)
+end
 export getD
 
 function getd(x0::Real,
@@ -182,6 +196,26 @@ function mahalanobis(mf::AbstractVector,
     return @. (bmb-D*bd*mf*y)*((vD*(bmb-D*bd*mf*y))/(vD*vb-sDb^2)-((Dmb-D)*sDb)/(vD*vb-sDb^2))+(Dmb-D)*(((Dmb-D)*vb)/(vD*vb-sDb^2)-(sDb*(bmb-D*bd*mf*y))/(vD*vb-sDb^2))
 end
 
+# Squared Mahalanobis distances of the sweeps of a reference material
+# to its anchor, given the fractionation factors ft and hT, after
+# optimising the nuisance parameters P and D (isochron anchors) or D
+# (point anchors)
+function mahalanobis(a::IsochronAnchor,
+                     ft::AbstractVector,
+                     hT::AbstractVector;
+                     cruncher...)
+    P = getP(a,ft,hT;cruncher...)
+    D = getD(a,ft,hT;cruncher...)
+    return mahalanobis(a,ft,hT,P,D;cruncher...)
+end
+function mahalanobis(a::PointAnchor,
+                     ft::AbstractVector,
+                     hT::AbstractVector;
+                     cruncher...)
+    D = getD(a,ft,hT;cruncher...)
+    return mahalanobis(a,ft,hT,D;cruncher...)
+end
+
 """
     SS(a::Union{IsochronAnchor,PointAnchor}, ft::AbstractVector, hT::AbstractVector; cruncher...)
     SS(par::AbstractVector, method::Gmethod, cruncher_groups::AbstractDict; y0names=String[], y0priors=[], verbose=false)
@@ -210,22 +244,11 @@ and bias terms.
 # Returns
 - Sum of squared Mahalanobis distances
 """
-function SS(a::IsochronAnchor,
+function SS(a::Union{IsochronAnchor,PointAnchor},
             ft::AbstractVector,
             hT::AbstractVector;
             cruncher...)
-    P = getP(a,ft,hT;cruncher...)
-    D = getD(a,ft,hT;cruncher...)
-    maha = mahalanobis(a,ft,hT,P,D;cruncher...)
-    return sum(@. maha )
-end
-function SS(a::PointAnchor,
-            ft::AbstractVector,
-            hT::AbstractVector;
-            cruncher...)
-    D = getD(a,ft,hT;cruncher...)
-    maha = mahalanobis(a,ft,hT,D;cruncher...)
-    return sum(@. maha )
+    return sum(mahalanobis(a,ft,hT;cruncher...))
 end
 function SS(par::AbstractVector,
             method::Gmethod,
@@ -254,21 +277,33 @@ function SS(par::AbstractVector,
     return out
 end
 
+# Squared Mahalanobis distances of the sweeps of a mass bias
+# standard to its reference ratio y, after optimising the nuisance
+# parameter D
+function mahalanobis(bias::Bias,
+                     y::AbstractFloat,
+                     bd::AbstractFloat;
+                     cruncher...)
+    mf = bias_correction(bias,bias.mass_num,bias.mass_den;cruncher...)
+    D = getD(mf,y,bd;cruncher...)
+    return mahalanobis(mf,y,bd,D;cruncher...)
+end
+function mahalanobis(bias::MonoBias;
+                     cruncher...)
+    mf = bias_correction(bias;cruncher...)
+    D = getD(mf,1.0,1.0;cruncher...)
+    return mahalanobis(mf,1.0,1.0,D;cruncher...)
+end
+
 function SS(bias::Bias,
             y::AbstractFloat,
             bd::AbstractFloat;
             cruncher...)
-    mf = bias_correction(bias,bias.mass_num,bias.mass_den;cruncher...)
-    D = getD(mf,y,bd;cruncher...)
-    maha = mahalanobis(mf,y,bd,D;cruncher...)
-    return sum(@. maha )
+    return sum(mahalanobis(bias,y,bd;cruncher...))
 end
 function SS(bias::MonoBias;
             cruncher...)
-    mf = bias_correction(bias;cruncher...)
-    D = getD(mf,1.0,1.0;cruncher...)
-    maha = mahalanobis(mf,1.0,1.0,D;cruncher...)
-    return sum(@. maha )
+    return sum(mahalanobis(bias;cruncher...))
 end
 function SS(par::AbstractVector,
             mass_num::Int,
@@ -317,5 +352,20 @@ function SS(P::AbstractVector,
             sDd::Union{Real,AbstractVector},
             other...)
     @. (-(d/y0)-P/x0+Dhat)*(((vP*vd-sPd^2)*(-(d/y0)-P/x0+Dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((Phat-P)*(sDd*sPd-sPD*vd))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((dhat-d)*(sPD*sPd-sDd*vP))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(Phat-P)*(((sDd*sPd-sPD*vd)*(-(d/y0)-P/x0+Dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((Phat-P)*(vD*vd-sDd^2))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((dhat-d)*(sDd*sPD-sPd*vD))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(dhat-d)*(((sPD*sPd-sDd*vP)*(-(d/y0)-P/x0+Dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((dhat-d)*(vD*vP-sPD^2))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((Phat-P)*(sDd*sPD-sPd*vD))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))    
+end
+function SS(x::Real,
+            y::Real,
+            D::AbstractVector;
+            Phat::Vector{Float64},
+            Dhat::Vector{Float64},
+            dhat::Vector{Float64},
+            vP::Union{Real,AbstractVector},
+            vD::Union{Real,AbstractVector},
+            vd::Union{Real,AbstractVector},
+            sPD::Union{Real,AbstractVector},
+            sPd::Union{Real,AbstractVector},
+            sDd::Union{Real,AbstractVector},
+            other...)
+    return @. (D*y-dhat)*(((vD*vP-sPD^2)*(D*y-dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((sDd*sPD-sPd*vD)*(D*x-Phat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((D-Dhat)*(sPD*sPd-sDd*vP))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(D-Dhat)*(((sPD*sPd-sDd*vP)*(D*y-dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((sDd*sPd-sPD*vd)*(D*x-Phat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((D-Dhat)*(vP*vd-sPd^2))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))+(D*x-Phat)*(((sDd*sPD-sPd*vD)*(D*y-dhat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((vD*vd-sDd^2)*(D*x-Phat))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD))+((D-Dhat)*(sDd*sPd-sPD*vd))/(vP*(vD*vd-sDd^2)+sPD*(sDd*sPd-sPD*vd)+sPd*(sDd*sPD-sPd*vD)))
 end
 export SS
