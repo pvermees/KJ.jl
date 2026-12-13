@@ -910,6 +910,45 @@ function extensiontest(verbose=true)
     TUI(test;logbook="logs/extension.log")
 end
 
+function diagnostictest()
+    pvec = []
+    # elemental fractionation of a geochronology method with
+    # an isochron anchor (Lu-Hf) and point anchors (U-Pb); neither has a
+    # mass bias correction, so plot_mswd_bias warns and returns nothing
+    for option in ("Lu-Hf","U-Pb")
+        myrun, method, fit = processtest(option;show=false)
+        p = plot_mswd_drift(myrun,method,fit;title=option*" drift")
+        @test p isa Plots.Plot
+        push!(pvec,p)
+        p = @test_logs (:warn,r"mass bias") plot_mswd_bias(myrun,method,fit)
+        @test isnothing(p)
+    end
+    # Re-Os: elemental fractionation and mass bias, including the mass
+    # bias of an Interference and the MonoInterference correction
+    myrun = load("data/Re-Os";format="Agilent")
+    method = methodtest(;option="Re-Os")
+    method.nbias = 2
+    fit = process!(myrun,method;reject_outliers=true)
+    p = plot_mswd_drift(myrun,method,fit;title="Re-Os drift")
+    @test p isa Plots.Plot
+    push!(pvec,p)
+    p = plot_mswd_bias(myrun,method,fit;title="Re-Os bias")
+    @test p isa Plots.Plot
+    push!(pvec,p)
+    # concentrations: sensitivity factors
+    myrun = load("data/Lu-Hf",format="Agilent")
+    method = Cmethod(myrun;
+                     groups=Dict("NIST612p" => "NIST612"),
+                     internal=("Al27 -> 27",11167))
+    fit = process!(myrun,method)
+    p = plot_mswd_drift(myrun,method,fit;title="concentration drift")
+    @test p isa Plots.Plot
+    push!(pvec,p)
+    p = Plots.plot(pvec...;layout=(2,3),size=(1200,800),titlefontsize=10)
+    @test p isa Plots.Plot
+    display(p)
+end
+
 function TUItest()
     TUI(;logbook="logs/Lu-Hf.log",reset=true)
     TUI(;logbook="logs/Re-Os.log",reset=true)
@@ -967,4 +1006,5 @@ Plots.closeall()
 @testset "ReOs test" begin ReOs_test() end
 @testset "MC-ICP-MS test" begin multicollector_test() end
 @testset "LADR2KJ test" begin LADR2KJtest() end
+@testset "diagnostic plots" begin diagnostictest() end
 @testset "TUI test" begin TUItest() end
