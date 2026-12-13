@@ -356,6 +356,17 @@ function TUIexportFormatMessage(method::Cmethod)
     return msg
 end
 
+function TUIdiagnosticMessage(ctrl::AbstractDict)
+    msg = "b: Inspect the blanks\n"
+    msg *= "e: Elemental fractionation\n"
+    if ctrl["method"] isa Gmethod
+        msg *= "m: Mass fractionation\n"
+    end
+    msg *= "x: Exit\n"
+    msg *= "?: Help"
+    return msg
+end
+
 function TUIinternoY0Message(ctrl::AbstractDict)
     prior = ctrl["y0prior"]
     current = isnan(prior.y0) ? "none" :

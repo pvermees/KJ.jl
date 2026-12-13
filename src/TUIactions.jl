@@ -789,7 +789,19 @@ function TUIdiagnosticDrift(ctrl::AbstractDict)
     return nothing
 end
 function TUIdiagnosticMass(ctrl::AbstractDict)
-    println("Not implemented yet.")
+    if !(ctrl["method"] isa Gmethod)
+        println("Mass fractionation does not apply to concentration data.")
+        return nothing
+    end
+    if emptyFit(ctrl["fit"])
+        println("You must process the data first before you can " *
+                "assess the mass fractionation correction.")
+        return nothing
+    end
+    p = plot_bias(ctrl["run"],ctrl["method"],ctrl["fit"])
+    if !isnothing(p) # plot_bias warns if there is no bias correction
+        display(p)
+    end
     return nothing
 end
 

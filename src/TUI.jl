@@ -627,16 +627,13 @@ function init_KJtree()
             )
         ),
         "diagnostic" => (
-            message =
-            "b: Inspect the blanks\n" *
-            "e: Elemental fractionation\n" *
-            "m: Mass fractionation\n" *
-            "x: Exit\n" *
-            "?: Help",
+            message = TUIdiagnosticMessage,
             help =
             "Diagnostic plots to check how well the blank, elemental " *
             "fractionation and mass fractionation corrections fit " *
-            "the calibration data over the course of an entire run.",
+            "the calibration data over the course of an entire run. " *
+            "The mass fractionation plot is only available for " *
+            "geochronology methods.",
             action = Dict(
                 "b" => TUIdiagnosticBlanks,
                 "e" => TUIdiagnosticDrift,

@@ -277,21 +277,33 @@ function SS(par::AbstractVector,
     return out
 end
 
+# Squared Mahalanobis distances of the sweeps of a mass bias
+# standard to its reference ratio y, after optimising the nuisance
+# parameter D
+function mahalanobis(bias::Bias,
+                     y::AbstractFloat,
+                     bd::AbstractFloat;
+                     cruncher...)
+    mf = bias_correction(bias,bias.mass_num,bias.mass_den;cruncher...)
+    D = getD(mf,y,bd;cruncher...)
+    return mahalanobis(mf,y,bd,D;cruncher...)
+end
+function mahalanobis(bias::MonoBias;
+                     cruncher...)
+    mf = bias_correction(bias;cruncher...)
+    D = getD(mf,1.0,1.0;cruncher...)
+    return mahalanobis(mf,1.0,1.0,D;cruncher...)
+end
+
 function SS(bias::Bias,
             y::AbstractFloat,
             bd::AbstractFloat;
             cruncher...)
-    mf = bias_correction(bias,bias.mass_num,bias.mass_den;cruncher...)
-    D = getD(mf,y,bd;cruncher...)
-    maha = mahalanobis(mf,y,bd,D;cruncher...)
-    return sum(@. maha )
+    return sum(mahalanobis(bias,y,bd;cruncher...))
 end
 function SS(bias::MonoBias;
             cruncher...)
-    mf = bias_correction(bias;cruncher...)
-    D = getD(mf,1.0,1.0;cruncher...)
-    maha = mahalanobis(mf,1.0,1.0,D;cruncher...)
-    return sum(@. maha )
+    return sum(mahalanobis(bias;cruncher...))
 end
 function SS(par::AbstractVector,
             mass_num::Int,
