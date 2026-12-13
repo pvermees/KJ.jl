@@ -787,6 +787,20 @@ function interference_test()
     display(p)
 end
 
+function calibration2bdtest()
+    # default Lu-Hf calibration: num = d.proxy (Hf178), den = D (Hf176)
+    method = methodtest(option="Lu-Hf")
+    @test KJ.calibration2bd(method,method.bias) ≈ iratio("Hf178","Hf177")
+    # flipped calibration: num = D (Hf176), den = Hf178
+    flipped = Calibration(num=(ion="Hf176",channel="Hf176 -> 258"),
+                          den=(ion="Hf178",channel="Hf178 -> 260"))
+    @test KJ.calibration2bd(method,flipped) ≈ iratio("Hf177","Hf178")
+    # Re interference calibration: both isotopes have fixed abundances
+    method = methodtest(option="Re-Os")
+    Re_bias = method.D.interferences["Re187"].bias
+    @test KJ.calibration2bd(method,Re_bias) == 1.0
+end
+
 function biastest(option="all";nblank=0)
     if option in ("all","Lu-Hf")
         method = methodtest(option="Lu-Hf")
@@ -948,6 +962,7 @@ Plots.closeall()
 @testset "accuracy test 3" begin accuracytest(down=[0.0,0.5]) end
 @testset "fit y0 test" begin fity0test() end
 @testset "interference test" begin interference_test() end
+@testset "calibration2bd" begin calibration2bdtest() end
 @testset "bias test" begin biastest("Re-Os";nblank=0) end
 @testset "ReOs test" begin ReOs_test() end
 @testset "MC-ICP-MS test" begin multicollector_test() end

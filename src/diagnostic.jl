@@ -188,7 +188,7 @@ function bias_misfits(run::Vector{Sample},
         return nothing
     end
     bias = fit.bias[bias_key]
-    bd = iratio(method.d.proxy,method.d.ion) # as in fit_bias
+    bd = calibration2bd(method,c) # as in fit_bias
     spot = Int[]
     maha = Vector{Float64}[]
     for group in c.standards
