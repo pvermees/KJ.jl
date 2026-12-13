@@ -728,16 +728,6 @@ function TUIchooseBiasStandard!(ctrl::AbstractDict,
     return "addStandardGroup"
 end
 
-function TUIviewBlanks!(ctrl::AbstractDict)
-    if emptyFit(ctrl["fit"])
-        println("No blank data available.")
-    else
-        p = plot_blanks(ctrl["fit"].blank,ctrl["run"])
-        display(p)
-    end
-    return "x"
-end
-
 function TUIviewer(ctrl::AbstractDict)
     TUIplotter(ctrl)
     return "view"
@@ -786,6 +776,21 @@ function TUIatomic(ctrl::AbstractDict)
     end
     ctrl["atomic"] = Base.get(ctrl,"atomic","") == "" ? "concentrations" : ""
     return TUIplotter(ctrl)
+end
+
+function TUIdiagnosticBlanks(ctrl::AbstractDict)
+    p = plot_blanks(ctrl["fit"].blank,ctrl["run"])
+    display(p)
+    return nothing
+end
+function TUIdiagnosticDrift(ctrl::AbstractDict)
+    p = plot_mahalanobis(ctrl["run"],ctrl["method"],ctrl["fit"])
+    display(p)
+    return nothing
+end
+function TUIdiagnosticMass(ctrl::AbstractDict)
+    println("Not implemented yet.")
+    return nothing
 end
 
 # Actions of the "atomic" menu

@@ -604,6 +604,7 @@ function init_KJtree()
             "m: Move selection windows\n" * 
             "d: Choose a data transformation\n" * 
             "a: Plot signals or atomic estimates?\n" * 
+            "f: Assess the goodness of fit\n" * 
             "x: Exit\n" * 
             "?: Help",
             help =
@@ -621,7 +622,25 @@ function init_KJtree()
                 "s" => "Swin",
                 "m" => "moveWin",
                 "d" => "transformation",
-                "a" => TUIatomic
+                "a" => TUIatomic,
+                "f" => "diagnostic"
+            )
+        ),
+        "diagnostic" => (
+            message =
+            "b: Inspect the blanks\n" *
+            "e: Elemental fractionation\n" *
+            "m: Mass fractionation\n" *
+            "x: Exit\n" *
+            "?: Help",
+            help =
+            "Diagnostic plots to check how well the blank, elemental " *
+            "fractionation and mass fractionation corrections fit " *
+            "the data.",
+            action = Dict(
+                "b" => TUIdiagnosticBlanks,
+                "e" => TUIdiagnosticDrift,
+                "m" => TUIdiagnosticMass
             )
         ),
         "atomic" => (
@@ -1010,7 +1029,7 @@ function init_KJtree()
             "The blank is fitted by the following equation: " * 
             "b = a[1] + a[2]*t[1] + ... + a[n]*t^(n-1). " *
             "Here you can specify the value of n. " * 
-            "Use a negative value for piecewise linear blank correction (e.g., -1).",
+            "Enter zero for a piecewise linear blank correction.",
             action = TUIsetNblank!
         ),
         "setNdrift" => (
@@ -1106,7 +1125,6 @@ function init_KJtree()
         ),
         "extra" => (
             message =
-            "b: Plot the blanks\n" *
             "m: Maps\n" *
             "x: Exit\n" * 
             "?: Help",
@@ -1114,7 +1132,6 @@ function init_KJtree()
             "If you supplied any extensions when starting KJ, " *
             "they will tend to put their options in this menu",
             action = Dict(
-                "b" => TUIviewBlanks!,
                 "m" => TUImapper
             )
         ),
