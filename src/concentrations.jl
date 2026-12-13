@@ -22,15 +22,12 @@ function concentrations(samp::Sample,
                         method::Cmethod,
                         fit::Cfit;
                         internal::Tuple=method.internal)
-    dat = swinData(samp;add_xy=true)
-    sig = getSignals(dat)
-    bt = predict(samp,fit.blank;t=dat.t)
-    X = sig .- bt
+    X, dat = blankCorrectedSignals(samp,fit;add_xy=true)
     Cs = internal[2]
     Xs = X[:,internal[1]]
     out = (X .* Cs) ./ (Xs .* fit.par)
-    els = [string(method.elements[Symbol(ch)]) for ch in names(sig)]
-    nms = "ppm[" .* els .* "] from " .* names(sig)
+    els = [string(method.elements[Symbol(ch)]) for ch in names(X)]
+    nms = "ppm[" .* els .* "] from " .* names(X)
     if "x" in names(dat) && "y" in names(dat)
         out.x = dat.x
         out.y = dat.y
@@ -64,6 +61,16 @@ function concentrations(run::Vector{Sample},
     return out
 end
 export concentrations
+
+# Blank-corrected signals of a sample, and the selection window data
+# they were taken from. kwargs are passed on to swinData.
+function blankCorrectedSignals(samp::Sample,
+                               fit::KJfit;
+                               kwargs...)
+    dat = swinData(samp;kwargs...)
+    bt = predict(samp,fit.blank;t=dat.t)
+    return getSignals(dat) .- bt, dat
+end
 
 """
     getInternal(samp::Sample, method::Cmethod)
@@ -118,10 +125,7 @@ function plot_concentration_residuals(samp::Sample,
                                       fit::Cfit;
                                       internal::Tuple=getInternal(samp,method),
                                       plot_options...)
-    dat = swinData(samp)
-    sig = getSignals(dat)
-    bt = predict(samp,fit.blank;t=dat.t)
-    X = sig .- bt
+    X, _ = blankCorrectedSignals(samp,fit)
     Cs = internal[2]
     Xs = X[:,internal[1]]
     meas = (X .* Cs) ./ fit.par

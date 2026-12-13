@@ -636,7 +636,7 @@ function init_KJtree()
             help =
             "Diagnostic plots to check how well the blank, elemental " *
             "fractionation and mass fractionation corrections fit " *
-            "the data.",
+            "the calibration data over the course of an entire run.",
             action = Dict(
                 "b" => TUIdiagnosticBlanks,
                 "e" => TUIdiagnosticDrift,
