@@ -748,15 +748,21 @@ function TUIplotter(ctrl::AbstractDict)
                  transformation=ctrl["transformation"],
                  title=TUItitle(ctrl))
     else 
-        p = plot(ctrl["run"][ctrl["i"]],
-                 ctrl["method"];
-                 fit=ctrl["fit"],
-                 den=ctrl["den"],
-                 transformation=ctrl["transformation"],
-                 title=TUItitle(ctrl))
-    end
-    if ctrl["method"] isa Gmethod && isfinite(ctrl["method"].PAcutoff)
-        TUIaddPAline!(p,ctrl["method"].PAcutoff)
+        p, offset = plot(ctrl["run"][ctrl["i"]],
+                         ctrl["method"];
+                         fit=ctrl["fit"],
+                         den=ctrl["den"],
+                         transformation=ctrl["transformation"],
+                         title=TUItitle(ctrl),
+                         return_offset=true)
+        # the P/A cutoff refers to signals, not to ratios
+        if ctrl["method"] isa Gmethod &&
+            isfinite(ctrl["method"].PAcutoff) &&
+            ctrl["den"] == ""
+            TUIaddPAline!(p,ctrl["method"].PAcutoff;
+                          transformation=ctrl["transformation"],
+                          offset=offset)
+        end
     end
     display(p)
     return nothing
@@ -868,11 +874,20 @@ function TUIatomicDen(ctrl::AbstractDict)
     return ""
 end
 
-function TUIaddPAline!(p,cutoff::AbstractFloat)
+# Add the P/A cutoff to a signal plot, applying the same offset and
+# transformation as the plotted signals (see transformeer)
+function TUIaddPAline!(p,
+                       cutoff::AbstractFloat;
+                       transformation::AbstractString="",
+                       offset::Number=0.0)
+    y = cutoff + offset
+    if transformation != ""
+        y = eval(Symbol(transformation))(y)
+    end
     ylim = Plots.ylims(p)
-    if  sqrt(cutoff) < 1.1*ylim[2]
+    if  y < ylim[2] + 0.1*(ylim[2]-ylim[1])
         Plots.plot!(p,collect(Plots.xlims(p)),
-                    fill(sqrt(cutoff),2),
+                    fill(y,2),
                     seriestype=:line,label="",
                     linewidth=1,linestyle=:dash,
                     linecolor="black",
