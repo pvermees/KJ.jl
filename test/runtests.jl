@@ -564,6 +564,34 @@ function internochronpriortest()
     @test size(tab,1) == length(myrun)
 end
 
+function pooledinternochrontest(show=true)
+    myrun = load("data/carbonate",format="Agilent")
+    method = Gmethod(name="U-Pb",groups=Dict("WC1" => "WC1"))
+    fit = process!(myrun,method)
+    single = internochron(myrun,method,fit)
+    # pooling one sample reproduces its own internochron
+    one = internochron(myrun,method,fit,[5])
+    @test isapprox(one[1,"t"],single[5,"t"];rtol=1e-4)
+    @test one[1,"name"] == myrun[5].sname
+    # pooling by prefix
+    prefix = "WC1"
+    pooled = internochron(myrun,method,fit,prefix)
+    @test size(pooled,1) == 1
+    @test pooled[1,"name"] == prefix
+    i = findall(contains(prefix),getSnames(myrun))
+    @test pooled == internochron(myrun,method,fit,i;name=prefix)
+    # (individual fits can be degenerate, e.g. WC1 - 4, so use the median)
+    @test pooled[1,"s[t]"] < Statistics.median(single[i,"s[t]"])
+    if show
+        p = internoplot(myrun,method,fit,prefix)
+        @test p isa Plots.Plot
+        display(p)
+        p = internoplot(myrun,method,fit,i[1:3];y0prior=0.6,sy0prior=0.1)
+        @test p isa Plots.Plot
+        display(p)
+    end
+end
+
 function maptest()
     myrun = load("data/timestamp/NHM_data.csv",
                  "data/timestamp/NHM_timestamps.csv";
@@ -989,6 +1017,7 @@ Plots.closeall()
 @testset "Lu-Hf internochron" begin internochrontest() end
 @testset "UPb internochron" begin internochronUPbtest() end
 @testset "internochron y0 prior" begin internochronpriortest() end
+@testset "pooled internochron" begin pooledinternochrontest() end
 @testset "concentration map" begin maptest() end
 @testset "isotope ratio map" begin map_dating_test() end
 @testset "map fail test" begin map_fail_test() end

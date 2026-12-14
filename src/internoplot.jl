@@ -47,14 +47,65 @@ function internoplot(samp::Sample,
                      y0prior::Real=NaN,
                      sy0prior::Real=Inf,
                      plot_options...)
-    x0, sx0, y0, sy0, rx0y0 = internochron(samp,method,fit;
-                                           y0=y0prior,sy0=sy0prior)
+    x0y0 = internochron(samp,method,fit;y0=y0prior,sy0=sy0prior)
+    a = atomic(samp,method,fit)
+    return internoplot(x0y0,a.P,a.D,a.d,method;
+                       nsigma=nsigma,title=title,
+                       titlefontsize=titlefontsize,plot_options...)
+end
+
+"""
+    internoplot(run::Vector{Sample}, method::Gmethod, fit::Gfit, selection; nsigma=2, title, titlefontsize=10, y0prior=NaN, sy0prior=Inf, plot_options...)
+
+Create an isochron plot for the pooled internal isochron of several samples,
+as computed by `internochron(run,method,fit,selection)`.
+
+# Arguments
+- `run`, `method`, `fit`: as for the single-sample method
+- `selection`: either a vector of sample indices, or a string. In the latter
+  case, all samples whose names contain `selection` are pooled.
+- `title`: Plot title (default: the prefix, or the joined sample names)
+- other arguments: as for the single-sample method
+
+# Returns
+- Plots.jl plot object
+"""
+function internoplot(run::Vector{Sample},
+                     method::Gmethod,
+                     fit::Gfit,
+                     selection::Union{AbstractVector{<:Integer},AbstractString};
+                     nsigma::Integer = 2,
+                     title = nothing,
+                     titlefontsize::Integer=10,
+                     y0prior::Real=NaN,
+                     sy0prior::Real=Inf,
+                     plot_options...)
+    i, name = selection2indices(run,selection)
+    a = pool_crunchers([ACruncher(samp,method,fit) for samp in run[i]])
+    x0y0 = internochron(a;y0=y0prior,sy0=sy0prior)
+    return internoplot(x0y0,a.Phat,a.Dhat,a.dhat,method;
+                       nsigma=nsigma,
+                       title=isnothing(title) ? name : title,
+                       titlefontsize=titlefontsize,plot_options...)
+end
+
+# plot the output [x0 s[x0] y0 s[y0] rho] of internochron
+# together with the atomic abundances it was fitted to
+function internoplot(x0y0::AbstractMatrix,
+                     Phat::AbstractVector,
+                     Dhat::AbstractVector,
+                     dhat::AbstractVector,
+                     method::Gmethod;
+                     nsigma::Integer = 2,
+                     title = "",
+                     titlefontsize::Integer=10,
+                     plot_options...)
+    x0, sx0, y0, sy0, rx0y0 = x0y0
     E = [ [sx0^2 rx0y0*sx0*sy0 ]
           [rx0y0*sx0*sy0 sy0^2 ] ]
     xlab = method.P.ion * "/" * method.D.ion
     ylab = method.d.ion * "/" * method.D.ion
-    a = atomic(samp,method,fit)
-    p = internoplot(x0,y0,E,a.P,a.D,a.d;
+    p = internoplot(x0,y0,E,Phat,Dhat,dhat;
                     nsigma=nsigma,xlab=xlab,ylab=ylab,plot_options...)
     ty0 = x0y02t(x0,y0,E,method.name)
     sdig = 2

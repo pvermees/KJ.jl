@@ -44,12 +44,68 @@ function internochron(run::Vector{Sample},
     return x0y02t(out,method)
 end
 
+"""
+    internochron(run::Vector{Sample}, method::Gmethod, fit::Gfit, selection; y0=NaN, sy0=Inf)
+
+Fit a single internal isochron to the pooled atomic abundance estimates of
+several samples of a run.
+
+# Arguments
+- `run`, `method`, `fit`, `y0`, `sy0`: as for the other `internochron` methods
+- `selection`: either a vector of sample indices, or a string. In the latter
+    case, all samples whose names contain `selection` as a substring are
+    pooled (see `prefix2subset`).
+
+# Returns
+- One-row DataFrame with the same columns as the run method, whose `name`
+    is the prefix, or the sample names joined by commas.
+"""
+function internochron(run::Vector{Sample},
+                      method::Gmethod,
+                      fit::Gfit,
+                      selection::Union{AbstractVector{<:Integer},AbstractString};
+                      y0::Real=NaN,
+                      sy0::Real=Inf,
+                      name::Union{Nothing,AbstractString}=nothing)
+    i, default_name = selection2indices(run,selection)
+    a = pool_crunchers([ACruncher(samp,method,fit) for samp in run[i]])
+    x0y0 = internochron(a;y0=y0,sy0=sy0)
+    column_names = ["name", "x0", "s[x0]", "y0", "s[y0]", "rho"]
+    out = DataFrame(hcat([something(name,default_name)],x0y0),column_names)
+    return x0y02t(out,method)
+end
+
+# convert a vector of sample indices or a prefix into a vector of
+# sample indices and a name for the pooled internochron
+function selection2indices(run::Vector{Sample},
+                           selection::AbstractVector{<:Integer})
+    if isempty(selection)
+        throw(ArgumentError("internochron: no samples selected"))
+    end
+    return selection, join(getSnames(run[selection]),",")
+end
+function selection2indices(run::Vector{Sample},
+                           prefix::AbstractString)
+    selection = findall(contains(prefix),getSnames(run))
+    if isempty(selection)
+        throw(ArgumentError("internochron: no sample names contain '" *
+                            prefix * "'"))
+    end
+    return selection, prefix
+end
+
 function internochron(samp::Sample,
                       method::Gmethod,
                       fit::Gfit;
                       y0::Real=NaN,
                       sy0::Real=Inf)
-    a = ACruncher(samp,method,fit)
+    return internochron(ACruncher(samp,method,fit);y0=y0,sy0=sy0)
+end
+
+# fit an internochron to the atomic abundances of an ACruncher
+function internochron(a::NamedTuple;
+                      y0::Real=NaN,
+                      sy0::Real=Inf)
     prior = (y0=Float64(y0),sy0=Float64(sy0))
     init = init_internochron(;prior=prior,a...)
     # x0 and y0 are strictly positive, so they are fitted as logs
@@ -72,6 +128,20 @@ function logxyerr2xyerr(lout::AbstractMatrix)
     return [x x*lout[2] y y*lout[4] lout[5]]
 end
 export internochron
+
+# Concatenate the atomic abundances and their (co)variances of several
+# ACrunchers. Scalar (co)variances, which ACruncher returns when
+# method.sweepcov is false, are expanded to one value per sweep, so that
+# every sample keeps its own covariance structure in the pooled fit.
+function pool_crunchers(crunchers::AbstractVector{<:NamedTuple})
+    expand(v,n) = v isa AbstractVector ? Float64.(v) : fill(Float64(v),n)
+    pooled = Dict{Symbol,Vector{Float64}}()
+    for key in keys(crunchers[1])
+        pooled[key] = reduce(vcat,[expand(c[key],length(c.Dhat))
+                                   for c in crunchers])
+    end
+    return NamedTuple{keys(crunchers[1])}(Tuple(pooled[k] for k in keys(crunchers[1])))
+end
 
 function init_internochron(;Phat::Vector{Float64},
                             Dhat::Vector{Float64},
