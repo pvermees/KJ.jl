@@ -1123,14 +1123,59 @@ function init_KJtree()
         "extra" => (
             message =
             "m: Maps\n" *
+            "i: Pooled internal isochron\n" *
             "x: Exit\n" * 
             "?: Help",
             help =
+            "Pooled internal isochrons fit a single isochron to the " *
+            "time-resolved data of several spots at once. " *
             "If you supplied any extensions when starting KJ, " *
             "they will tend to put their options in this menu",
             action = Dict(
-                "m" => TUImapper
+                "m" => TUImapper,
+                "i" => TUIpooledInternochron
             )
+        ),
+        "pooledInternochron" => (
+            message =
+            "p: Select spots by prefix\n" * 
+            "n: Select spots by number\n" * 
+            "t: Tabulate all the spots\n" * 
+            "x: Exit\n" * 
+            "?: Help",
+            help =
+            "Select the spots whose time-resolved data are pooled " *
+            "into a single internal isochron, either by specifying " *
+            "a part of their name, or by providing a comma-separated " *
+            "list of numbers. Enter 't' to remind yourself of the " *
+            "names and order of the spots. You will then be asked " *
+            "for an optional prior on the isochron intercept (y0).",
+            action = Dict(
+                "p" => "pooledInternochronByPrefix",
+                "n" => "pooledInternochronByNumber",
+                "t" => TUItabulate
+            )
+        ),
+        "pooledInternochronByPrefix" => (
+            message =
+            "Specify the prefix of the spots to pool " *
+            "(? for help, x to exit):",
+            help =
+            "For example, suppose that the spots of a sample are " *
+            "named Duff - 1, Duff - 2, ..., then you can pool them " *
+            "by entering Duff here. KJ pools all the spots whose " *
+            "names contain the prefix.",
+            action = TUIpooledInternochronByPrefix
+        ),
+        "pooledInternochronByNumber" => (
+            message =
+            "Select the spots to pool as a comma-separated list " *
+            "of numbers (? for help, x to exit):",
+            help =
+            "For example, enter 1,2,8,9 to pool the first, second, " *
+            "eighth and ninth spot. Ranges such as 3-7 are also " *
+            "accepted.",
+            action = TUIpooledInternochronByNumber
         ),
         "internoy0" => (
             message = TUIinternoY0Message,

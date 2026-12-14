@@ -31,6 +31,8 @@ abundances and their isochron fit.
 - `nsigma`: Number of standard deviations for error envelope (default: 2)
 - `title`: Plot title
 - `titlefontsize`: Font size for title (default: 10)
+- `ms`, `ma`: Marker size and opacity of the data points (default: 2 and
+  0.5, as in the signal plots)
 - `y0prior`, `sy0prior`: Optional mean and standard deviation of a Gaussian
   prior on the isochron intercept, passed to `internochron` as `y0`, `sy0`
 - `plot_options...`: Additional plotting options passed to Plots.jl
@@ -47,10 +49,12 @@ function internoplot(samp::Sample,
                      y0prior::Real=NaN,
                      sy0prior::Real=Inf,
                      plot_options...)
-    x0y0 = internochron(samp,method,fit;y0=y0prior,sy0=sy0prior)
-    a = atomic(samp,method,fit)
-    return internoplot(x0y0,a.P,a.D,a.d,method;
-                       nsigma=nsigma,title=title,
+    a = ACruncher(samp,method,fit)
+    x0y0 = internochron(a;y0=y0prior,sy0=sy0prior)
+    mswd = internochron_mswd(a,x0y0[1],x0y0[3];
+                             y0prior=y0prior,sy0prior=sy0prior)
+    return internoplot(x0y0,a.Phat,a.Dhat,a.dhat,method;
+                       mswd=mswd,nsigma=nsigma,title=title,
                        titlefontsize=titlefontsize,plot_options...)
 end
 
@@ -83,8 +87,10 @@ function internoplot(run::Vector{Sample},
     i, name = selection2indices(run,selection)
     a = pool_crunchers([ACruncher(samp,method,fit) for samp in run[i]])
     x0y0 = internochron(a;y0=y0prior,sy0=sy0prior)
+    mswd = internochron_mswd(a,x0y0[1],x0y0[3];
+                             y0prior=y0prior,sy0prior=sy0prior)
     return internoplot(x0y0,a.Phat,a.Dhat,a.dhat,method;
-                       nsigma=nsigma,
+                       mswd=mswd,nsigma=nsigma,
                        title=isnothing(title) ? name : title,
                        titlefontsize=titlefontsize,plot_options...)
 end
@@ -96,6 +102,7 @@ function internoplot(x0y0::AbstractMatrix,
                      Dhat::AbstractVector,
                      dhat::AbstractVector,
                      method::Gmethod;
+                     mswd::Real = NaN,
                      nsigma::Integer = 2,
                      title = "",
                      titlefontsize::Integer=10,
@@ -113,14 +120,27 @@ function internoplot(x0y0::AbstractMatrix,
     tstring = "t = " *
         string(round(ty0.t,sigdigits=tdig)) * "±" *
         string(round(ty0.st,sigdigits=sdig)) * "Ma"
-    Plots.annotate!(Plots.xlims(p)[2],
+    if isfinite(mswd)
+        tstring *= "\nMSWD = " * mswd_string(mswd)
+    end
+    # use the same font as the axis labels
+    f = Plots.guidefont(p.subplots[1][:yaxis])
+    Plots.annotate!(p,Plots.xlims(p)[2],
                     Plots.ylims(p)[2],
-                    Plots.text(tstring,:right,titlefontsize))
+                    Plots.text(tstring,Plots.font(f.family,f.pointsize,
+                                                  f.color,:right,:top)))
     if method.name=="U-Pb"
         add_concordia_line!(p)
     end
     Plots.title!(title;titlefontsize=titlefontsize)
     return p
+end
+
+# MSWD rounded to two significant digits, without a trailing ".0"
+# for values of 10 or more
+function mswd_string(mswd::Real)
+    r = round(mswd,sigdigits=2)
+    return (r >= 10 && isinteger(r)) ? string(Int(r)) : string(r)
 end
 
 function internoplot(x0::AbstractFloat,
@@ -135,6 +155,8 @@ function internoplot(x0::AbstractFloat,
                      nsigma::Integer = 2,
                      xlab::AbstractString = "P/D",
                      ylab::AbstractString = "d/D",
+                     ms::Number = 2,
+                     ma::Number = 0.5,
                      plot_options...)
     nstep = 50
     x = range(xlim[1],xlim[2],nstep)
@@ -146,7 +168,9 @@ function internoplot(x0::AbstractFloat,
     sy = sqrt.(diag(covmat))
     p = Plots.plot(x,y,ribbon=nsigma*sy;legend=legend,xlim=xlim,ylim=ylim,plot_options...)
     Plots.plot!(p,[0,x0],[y0,0];seriescolor=:black,legend=legend)
-    Plots.scatter!(p,Phat./Dhat,dhat./Dhat;legend=legend,plot_options...)
+    # semi-transparent symbols, as in the signal plots (see plot_signals)
+    Plots.scatter!(p,Phat./Dhat,dhat./Dhat;legend=legend,ms=ms,ma=ma,
+                   plot_options...)
     Plots.xlabel!(xlab)
     Plots.ylabel!(ylab)
     return p

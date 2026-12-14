@@ -201,7 +201,7 @@ Geochronology method definition for parent-daughter isotope dating systems.
 - `nbias`: Number of polynomial coefficients for the bias (default: 1)
 - `PAcutoff`: Cutoff for analog vs counting mode (default: Inf)
 - `fity0`: Treat the isochron intercepts (y0) of the age standards as free
-  parameters (default: false)
+  parameters (default: true)
 - `sweepcov`: Estimate a separate covariance matrix for every sweep (see
   `sweepcov`); if false, use one constant covariance matrix per sample
   (default: true)
