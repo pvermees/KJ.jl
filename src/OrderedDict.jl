@@ -19,3 +19,17 @@ function get(od::OrderedDict,
              key::AbstractString)
     return od.dict[string(key)]
 end
+
+# Dict-like interface, which iterates in insertion order
+Base.getindex(od::OrderedDict,key::AbstractString) = get(od,key)
+function Base.setindex!(od::OrderedDict,value,key::AbstractString)
+    if !haskey(od,key) push!(od.names,String(key)) end
+    od.dict[String(key)] = value
+    return od
+end
+Base.haskey(od::OrderedDict,key::AbstractString) = haskey(od.dict,String(key))
+Base.keys(od::OrderedDict) = od.names
+Base.values(od::OrderedDict) = [od.dict[key] for key in od.names]
+Base.pairs(od::OrderedDict) = [key => od.dict[key] for key in od.names]
+Base.length(od::OrderedDict) = length(od.names)
+Base.iterate(od::OrderedDict,state...) = iterate(pairs(od),state...)

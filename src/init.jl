@@ -57,10 +57,11 @@ end
 function init_nuclides(csv::AbstractString=joinpath(@__DIR__,"../settings/nuclides.csv"))
     tab = CSV.read(csv, DataFrame)
     elements = unique(tab[:,:element])
-    out = Dict()
+    # ordered, so that the TUI always lists the elements in the same order
+    out = OrderedDict()
     for element in elements
         i = findall(tab[:,:element] .== element)
-        out[element] = tab[i,:isotope]
+        add2od!(out,element,tab[i,:isotope])
     end
     return out
 end
