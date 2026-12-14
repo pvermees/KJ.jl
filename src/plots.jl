@@ -111,6 +111,8 @@ function plot(samp::Sample;
     p = plot_signals(x,y;
                      outlier=samp.dat.outlier,
                      xlab=xlab,ylab=ylab,
+                     transformation=transformation,offset=offset,
+                     ratio=(num!="" || den!=""),
                      ms=ms,ma=ma,xlim=xlim,ylim=ylim,
                      title=title,legend=legend,cpalette=cpalette,
                      titlefontsize=titlefontsize)
@@ -144,6 +146,9 @@ function plot_signals(x::AbstractVector,
                       outlier::AbstractVector{Bool}=falses(length(x)),
                       xlab::AbstractString="",
                       ylab::AbstractString="",
+                      transformation::AbstractString="",
+                      offset::Number=0.0,
+                      ratio::Bool=false,
                       ms::Number=2,ma::Number=0.5,
                       xlim=:auto,ylim=:auto,
                       title::AbstractString="",
@@ -172,7 +177,90 @@ function plot_signals(x::AbstractVector,
     Plots.xlabel!(xlab)
     Plots.ylabel!(ylab)
     Plots.title!(title;titlefontsize=titlefontsize)
+    if transformation == ""
+        # avoid superscripts, which do not render well on all systems
+        Plots.plot!(p;yformatter=tick_label)
+    else
+        Plots.yticks!(p,transformation_ticks(Plots.ylims(p),transformation;
+                                             offset=offset,ratio=ratio))
+    end
     return p
+end
+
+# y-ticks for a transformed axis, labelled with the untransformed values.
+# Signals are plotted as transformation(signal+offset), whereas ratios
+# are plotted as transformation(ratio), where the offset has already been
+# added to numerator and denominator (see transformeer). The tick values are
+# chosen from a list of `round' numbers in order of preference (0, 10^k,
+# 5×10^k, 2×10^k, and a linear grid), skipping any that would be closer
+# than 1/10 of the axis length to an already chosen tick.
+function transformation_ticks(ylim,
+                              transformation::AbstractString;
+                              offset::Number=0.0,
+                              ratio::Bool=false)
+    shift = ratio ? 0.0 : Float64(offset)
+    if transformation == "log"
+        fwd = v -> v + shift > 0 ? log(v + shift) : NaN
+        inv = y -> exp(y) - shift
+    elseif transformation == "sqrt"
+        fwd = v -> v + shift >= 0 ? sqrt(v + shift) : NaN
+        inv = y -> (y < 0 ? 0.0 : y^2) - shift
+    else
+        throw(ArgumentError("unknown transformation: " * transformation))
+    end
+    lo, hi = ylim
+    vlo, vhi = inv(lo), inv(hi)
+    vmax = max(abs(vlo),abs(vhi))
+    if !(isfinite(vmax) && vmax > 0 && hi > lo)
+        return (Float64[],String[])
+    end
+    kmax = ceil(Int,log10(vmax))
+    kmin = kmax - 12
+    candidates = [0.0]
+    for m in (1,5,2)
+        for k in kmax:-1:kmin
+            append!(candidates,[m*10.0^k,-m*10.0^k])
+        end
+    end
+    append!(candidates,linear_tick_grid(vlo,vhi))
+    minsep = (hi - lo)/10
+    positions = Float64[]
+    values = Float64[]
+    for v in candidates
+        y = fwd(v)
+        if isfinite(y) && lo <= y <= hi && all(abs.(positions .- y) .>= minsep)
+            push!(positions,y)
+            push!(values,v)
+        end
+    end
+    order = sortperm(positions)
+    return (positions[order], tick_label.(values[order]))
+end
+
+# multiples of a 1-2-5 step that divide [vlo,vhi] into about four intervals
+function linear_tick_grid(vlo::Real,vhi::Real)
+    raw = (vhi - vlo)/4
+    if !(isfinite(raw) && raw > 0) return Float64[] end
+    k = floor(log10(raw))
+    step = 10^k * argmin(m -> abs(log(m*10^k/raw)), (1,2,5,10))
+    return collect((ceil(vlo/step):floor(vhi/step)) .* step)
+end
+
+function tick_label(v::Real)
+    if v == 0 return "0" end
+    a = abs(v)
+    if 1e-3 <= a < 1e4
+        r = round(v,sigdigits=4)
+        return isinteger(r) ? string(Int(r)) : string(r)
+    end
+    k = floor(Int,log10(a))
+    m = round(v/10.0^k,sigdigits=3)
+    if abs(m) >= 10
+        m /= 10
+        k += 1
+    end
+    mantissa = isinteger(m) ? string(Int(m)) : string(m)
+    return mantissa * "e" * string(k)
 end
 
 # Measured atomic abundances (a.Phat, a.Dhat, a.dhat) of the P, D and d
@@ -224,6 +312,8 @@ function plot_atomic_fit(samp::Sample,
                      xlab=names(dat)[1],
                      ylab=transformation_label(transformation,offset;
                                                num=num,den=den),
+                     transformation=transformation,offset=offset,
+                     ratio=(num!="" || den!=""),
                      ms=ms,ma=ma,xlim=xlim,ylim=ylim,
                      title=title,legend=legend,cpalette=cpalette,
                      titlefontsize=titlefontsize)
@@ -248,14 +338,9 @@ function transformation_label(transformation::AbstractString,
                               offset::Number;
                               num::AbstractString="",
                               den::AbstractString="")
-    ratsig = (num=="" && den=="") ? "signal" : "ratio"
-    if transformation == ""
-        return ratsig
-    elseif offset > 0.0
-        return transformation * "(" * ratsig * "+offset)"
-    else
-        return transformation * "(" * ratsig * ")"
-    end
+    # the tick labels show untransformed values (see transformation_ticks),
+    # so the label does not mention the transformation
+    return (num=="" && den=="") ? "signal" : "ratio"
 end
 
 function get_ylim(dat::AbstractDataFrame,
