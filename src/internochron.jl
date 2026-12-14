@@ -168,6 +168,21 @@ function init_internochron(;Phat::Vector{Float64},
     return [x0i,y0i]
 end
 
+# MSWD of an internochron fit (x0,y0) to the sweeps of an ACruncher.
+# Each sweep has three measurements (P, D, d) and two nuisance
+# parameters (the fitted P and d), leaving one degree of freedom per
+# sweep, minus two for x0 and y0. A prior on y0 adds one observation.
+function internochron_mswd(a::NamedTuple,
+                           x0::Real,
+                           y0::Real;
+                           y0prior::Real=NaN,
+                           sy0prior::Real=Inf)
+    prior = (y0=Float64(y0prior),sy0=Float64(sy0prior))
+    S = 2*LLinternochron(x0,y0;a...) + y0penalty(y0,prior)
+    df = length(a.Dhat) - 2 + (y0penalty(y0,prior) > 0 ? 1 : 0)
+    return S/df
+end
+
 function LLinternochron(x0,y0;other...)
     P = getP(x0,y0;other...)
     d = getd(x0,y0;other...)
