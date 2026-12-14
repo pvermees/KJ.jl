@@ -1406,7 +1406,8 @@ end
 
 # Carry out the action that was cached before the y0 prompt:
 # either switch to the internal isochron view that was cached by
-# TUIinternochronFit! or TUIinternochronPlot! and plot it, or
+# TUIinternochronFit! or TUIinternochronPlot! and plot it, plot the
+# pooled internal isochron cached by TUIpooledInternoplot, or
 # continue to the .csv export cached by TUIexportInternochron!.
 # Returns the next step of the TUI.
 function TUIapplyInternochronCache!(ctrl::AbstractDict)
@@ -1415,6 +1416,14 @@ function TUIapplyInternochronCache!(ctrl::AbstractDict)
     if cache == "internocsv"
         pop!(ctrl["chain"]) # replace "internoy0" with "internocsv"
         return "internocsv"
+    end
+    if cache isa NamedTuple && haskey(cache,:pooled)
+        prior = ctrl["y0prior"]
+        p = internoplot(ctrl["run"],ctrl["method"],ctrl["fit"],cache.pooled;
+                        y0prior=prior.y0,sy0prior=prior.sy0,
+                        title=cache.title)
+        display(p)
+        return "xx"
     end
     if cache in ("internochron","isochron")
         ctrl["atomic"] = cache
@@ -1465,6 +1474,62 @@ function TUItimeresolved2csv(ctrl::AbstractDict,
         CSV.write(path,df)
     end
     return "xx"
+end
+
+function TUIpooledInternochron(ctrl::AbstractDict)
+    if !(ctrl["method"] isa Gmethod) || emptyFit(ctrl["fit"])
+        println("Pooled internal isochrons require a geochronology " *
+                "method and processed data.")
+        return nothing
+    end
+    return "pooledInternochron"
+end
+
+function TUIpooledInternochronByPrefix(ctrl::AbstractDict,
+                                       response::AbstractString)
+    prefix = strip(response)
+    if !any(contains(prefix),getSnames(ctrl["run"]))
+        println("No spot names contain '" * prefix * "'.")
+        return nothing
+    end
+    return TUIpooledInternoplot(ctrl,prefix,prefix)
+end
+
+function TUIpooledInternochronByNumber(ctrl::AbstractDict,
+                                       response::AbstractString)
+    selection = TUIparseNumbers(response)
+    ns = length(ctrl["run"])
+    if isnothing(selection) || isempty(selection) ||
+        !all(1 .<= selection .<= ns)
+        println("Please enter a comma-separated list of numbers " *
+                "between 1 and " * string(ns) * " (e.g., 1,2,5-8).")
+        return nothing
+    end
+    return TUIpooledInternoplot(ctrl,selection,
+                                "spots " * replace(strip(response)," "=>""))
+end
+
+# parse a list of numbers and ranges such as "1,2,5-8" into a vector
+# of integers, or return nothing if this fails
+function TUIparseNumbers(response::AbstractString)
+    out = Int[]
+    for part in split(response,",")
+        bounds = tryparse.(Int,strip.(split(part,"-")))
+        if any(isnothing,bounds) || !(length(bounds) in (1,2))
+            return nothing
+        end
+        append!(out,bounds[1]:bounds[end])
+    end
+    return unique(out)
+end
+
+# The pooled internal isochron plot is cached until the user has
+# answered the y0 prompt (see TUIsetInternoY0!)
+function TUIpooledInternoplot(ctrl::AbstractDict,
+                              selection,
+                              title::AbstractString)
+    ctrl["cache"] = (pooled=selection,title=title)
+    return "internoy0"
 end
 
 function TUImapper(ctrl::AbstractDict)
