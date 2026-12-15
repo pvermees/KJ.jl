@@ -115,11 +115,8 @@ function internoplot(x0y0::AbstractMatrix,
     p = internoplot(x0,y0,E,Phat,Dhat,dhat;
                     nsigma=nsigma,xlab=xlab,ylab=ylab,plot_options...)
     ty0 = x0y02t(x0,y0,E,method.name)
-    sdig = 2
-    tdig = ceil(Int,log10(ty0.t/ty0.st)) + sdig
-    tstring = "t = " *
-        string(round(ty0.t,sigdigits=tdig)) * "±" *
-        string(round(ty0.st,sigdigits=sdig)) * "Ma"
+    tstring = "t = " * pm_string(ty0.t,ty0.st) * "Ma (1σ)\n" *
+              "y0 = " * pm_string(y0,sy0) * " (1σ)"
     if isfinite(mswd)
         tstring *= "\nMSWD = " * mswd_string(mswd)
     end
@@ -134,6 +131,17 @@ function internoplot(x0y0::AbstractMatrix,
     end
     Plots.title!(title;titlefontsize=titlefontsize)
     return p
+end
+
+# "x ± sx", with sx rounded to two significant digits and x
+# rounded to the same number of decimal places
+function pm_string(x::Real,sx::Real;sdig::Integer=2)
+    if !(isfinite(sx) && sx > 0 && x != 0)
+        return string(round(x,sigdigits=3)) * " ± " * string(sx)
+    end
+    xdig = max(ceil(Int,log10(abs(x)/sx)),0) + sdig
+    return string(round(x,sigdigits=xdig)) * " ± " *
+        string(round(sx,sigdigits=sdig))
 end
 
 # MSWD rounded to two significant digits, without a trailing ".0"
